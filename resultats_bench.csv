@@ -1,0 +1,1371 @@
+id,duree_totale_s,converge,nb_verifs,nb_appels_llm,qualite_verdict,qualite_score,qualite_scores,qualite_problemes,qualite_erreur,qualite_duree_s,erreur,probleme,reponse
+1,19.39,False,3,7,pass,4.8,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 5, ""clarte"": 5}",[],,1.95,,"L’ordinateur ne démarre plus après une mise à jour du système. Le voyant d’alimentation s’allume, mais l’écran reste noir.","Ticket reçu. Voici une proposition de solution pour le problème décrit :
+
+**Problème :** Ordinateur ne démarre pas après mise à jour, écran noir malgré allumage du voyant.
+
+**Solution Proposée :**
+
+1.  Débranchez *tous* les périphériques USB externes.
+2.  Essayez de démarrer en mode sans échec en maintenant la touche ""Maj"" enfoncée au démarrage.
+3.  Vérifiez que le câble d'alimentation est correctement branché à l'ordinateur et à la prise murale. Testez avec une autre prise.
+4.  Vérifiez si l'écran affiche quelque chose après chaque étape.
+5.  Vérifiez si l'ordinateur répond aux pressions des touches.
+6.  Si le mode sans échec démarre, utilisez l'outil de diagnostic de Windows pour rechercher des erreurs de démarrage."
+2,13.60,True,1,3,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.22,,Le poste devient extrêmement lent au démarrage et met près de dix minutes avant de permettre l’ouverture des applications professionnelles.,"Ticket reçu. Voici une proposition de solution pour résoudre le problème de lenteur au démarrage du poste :
+
+**Diagnostic et Solution Proposée : Lenteur au démarrage du poste**
+
+**1. Vérification Initiale (Priorité) :**
+
+*   **Redémarrage du poste :**  Assurez-vous que le poste a été redémarré plusieurs fois pour vérifier si le problème est temporaire.
+*   **Disque dur :** Vérifiez l'état du disque dur. Un disque dur défectueux peut causer des ralentissements importants. (Information manquante :  Vérification de l'état du disque dur - Nécessite un outil de diagnostic spécifique).
+
+**2. Optimisation Logicielle (Si le diagnostic ci-dessus est normal) :**
+
+*   **Démarrage minimal :** Redémarrez le poste en ne laissant que les services essentiels en marche (Windows Update, antivirus, etc.).  Si le temps de démarrage diminue, cela indique que des applications tierces sont à l'origine du problème.
+*   **Désactivation des programmes au démarrage :** Utilisez le Gestionnaire des tâches (Ctrl+Maj+Échap) pour désactiver les programmes inutiles qui se lancent au démarrage.
+*   **Vérification des logiciels antivirus :** Un scan antivirus en cours de démarrage peut ralentir considérablement le système.  Définissez le scan pour un moment ultérieur.
+
+**3. Analyse Système (Si les étapes 2 ne suffisent pas) :**
+
+*   **Vérification des journaux d'événements Windows :**  Recherchez des erreurs ou des avertissements qui pourraient indiquer la source du problème. (Information manquante :  Accès aux journaux d'événements Windows - Nécessite les compétences d'un administrateur système).
+*   **Analyse des performances :** Utilisez l'outil de Moniteur de ressources (Ctrl+Maj+Échap) pour identifier les processus gourmands en ressources au démarrage.
+
+**4.  Maintenance Système (Si nécessaire) :**
+
+*   **Vérification des pilotes :** Assurez-vous que tous les pilotes (carte graphique, carte réseau, etc.) sont à jour.
+*   **Défragmentation du disque dur :** (Si le disque dur n'est pas SSD)  Une défragmentation peut améliorer les performances.
+
+**Note :**  Ce diagnostic est basé sur les informations fournies.  Une investigation plus approfondie peut être nécessaire pour identifier la cause exacte du problème.  L’absence d’informations sur le système d’exploitation utilisé (Windows, macOS, Linux) et la configuration matérielle rend le diagnostic plus difficile."
+3,18.58,True,3,7,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.93,,Impossible d’envoyer des courriels depuis le client de messagerie ; les messages restent bloqués dans la boîte d’envoi.,"Ticket reçu. Pour résoudre ce problème d'envoi de courriels, vérifiez d'abord votre connexion Internet. Ensuite, redémarrez le client de messagerie. Fournissez le nom de votre client et les paramètres du serveur (IMAP, POP3, Exchange) ainsi que vos identifiants. Assurez-vous également que votre pare-feu ou antivirus ne bloquent pas la communication, et testez avec un autre compte si possible. Enfin, vérifiez que votre boîte aux lettres n'est pas pleine."
+4,11.41,True,1,3,pass,4.2,"{""pertinence"": 5, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}","[""L'absence de connaissance du système d'exploitation de l'ordinateur source limite la pertinence des recommandations.""]",,2.62,,"L’imprimante réseau est détectée mais aucun document ne sort, malgré plusieurs tentatives et l’absence de message d’erreur clair.","Ticket reçu. Voici une solution structurée pour résoudre le problème :
+
+**Diagnostic et résolution : Imprimante réseau - Pas de sortie de documents**
+
+1.  **Vérification de base :**
+    *   Assurez-vous que le papier n'est pas en rupture et que le bac papier est correctement installé.
+    *   Vérifiez que le niveau d'encre ou de toner est suffisant.
+
+2.  **Connexion réseau :**
+    *   Confirmez que l'imprimante est bien connectée au réseau. Vérifiez la connexion physique (câble Ethernet) et la configuration IP de l'imprimante.  *Sans l'adresse IP de l'imprimante, il est impossible de confirmer cette étape.*
+
+3.  **Configuration d'impression :**
+    *   Sur l'ordinateur source, vérifiez que l'imprimante est bien sélectionnée comme imprimante par défaut.
+    *   Assurez-vous que le document à imprimer est correctement formaté et ne contient pas de caractères spéciaux qui pourraient causer des problèmes.
+
+4.  **Test d'impression :**
+    *   Imprimez une page de test depuis l'imprimante elle-même.  *Ce test est crucial, car il isole le problème de l'ordinateur de la communication réseau.*
+
+5.  **Redémarrage :**
+    *   Redémarrez l'imprimante, l'ordinateur source et le routeur réseau.
+
+6.  **Vérification des pilotes :**
+    *   Assurez-vous que les pilotes d'imprimante sont à jour et compatibles avec le système d'exploitation.  *Il faudrait connaître le système d'exploitation de l'ordinateur source pour recommander une mise à jour.*
+
+7. **Consultation du manuel :**
+    *   Consultez le manuel de l'imprimante pour identifier d'éventuels codes d'erreur non affichés.
+
+**Information manquante :**  Il est indispensable de connaître le système d'exploitation de l'ordinateur source et le modèle précis de l'imprimante pour un diagnostic plus précis."
+5,6.48,True,1,3,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.17,,Le mot de passe du compte professionnel est refusé alors qu’il a été réinitialisé récemment. L’accès aux outils internes est bloqué.,"Ticket reçu. Voici une solution proposée :
+
+1.  **Vérifier l’état du compte utilisateur :** Accéder au système d'authentification de l'université (ex : SIAC) et vérifier si le compte utilisateur est effectivement activé et non désactivé.
+2.  **Vérifier la date de dernière connexion :**  Si la date de dernière connexion est ancienne, cela peut être la cause du blocage.
+3.  **Vérifier la validité du nouveau mot de passe :**  S'assurer que le nouveau mot de passe est correctement saisi (majuscules/minuscules, caractères spéciaux, etc.).
+4.  **Contacter le service informatique :**  Si les étapes 1 à 3 ne résolvent pas le problème, il est impératif de contacter le service informatique de l'université.  **Il est nécessaire de leur fournir la date de réinitialisation du mot de passe et toute information relative à la tentative de connexion.**
+
+**Information manquante :**  Il est crucial de savoir quel système d'authentification est utilisé (SIAC, autre...).  Cette information est indispensable pour diagnostiquer le problème."
+6,15.37,True,2,5,pass,4.8,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 5, ""clarte"": 5}",[],,1.94,,"La connexion Wi-Fi se coupe toutes les quelques minutes dans le bureau, tandis que les autres appareils semblent fonctionner normalement.","**Diagnostic et résolution du problème de coupure Wi-Fi intermittente**
+
+1.  Redémarrez le routeur Wi-Fi.
+2.  Vérifiez le câble Ethernet (si applicable) et assurez-vous de sa bonne condition.
+3.  Analysez la charge du routeur via son interface d'administration.
+4.  Changez le canal Wi-Fi en utilisant un analyseur Wi-Fi.
+5.  Éloignez les sources d'interférences potentielles (micro-ondes, appareils sans fil).
+6.  Mettez à jour le firmware du routeur.
+7.  Testez avec un autre appareil.
+8.  Vérifiez s'il y a eu des interruptions de courant récentes.
+9.  Assurez-vous que le périphérique affecté est proche du routeur."
+7,11.77,True,1,3,pass,4.8,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 5, ""clarte"": 5}",[],,1.98,,Le logiciel de comptabilité se ferme inopinément lors de l’ouverture d’un dossier client contenant plusieurs pièces jointes.,"Bonjour. En tant que TARS, assistant scientifique de l'Université de Corse, voici une solution structurée pour le problème signalé :
+
+**Diagnostic et Solution : Arrêt inattendu du logiciel de comptabilité lors d'ouverture de dossiers clients avec pièces jointes**
+
+1.  **Vérification des spécifications système :**  Il est impératif de confirmer que l'ordinateur exécutant le logiciel de comptabilité respecte les spécifications minimales requises (RAM, espace disque, version du système d'exploitation). L'absence de ces spécifications peut causer des plantages. *Information manquante : Spécifications système de l'ordinateur.*
+
+2.  **Vérification de l'espace disque :** Assurez-vous qu'il y a suffisamment d'espace libre sur le disque dur. Un manque d'espace peut impacter la stabilité du logiciel.
+
+3.  **Gestion des pièces jointes :**
+    *   **Suppression temporaire des pièces jointes :** Essayez de fermer le logiciel et de supprimer temporairement toutes les pièces jointes du dossier client problématique. Relancez ensuite le logiciel et ouvrez à nouveau le dossier.
+    *   **Vérification des pièces jointes :** Assurez-vous que les pièces jointes ne sont pas corrompues (taille inhabituelle, format invalide).
+
+4.  **Redémarrage du système :** Un simple redémarrage de l'ordinateur peut résoudre des problèmes temporaires.
+
+5.  **Mise à jour du logiciel :** Vérifiez s'il existe des mises à jour du logiciel de comptabilité. Les mises à jour corrigent souvent des bugs et améliorent la stabilité.
+
+6.  **Vérification des pilotes graphiques :** Des pilotes graphiques obsolètes ou incompatibles peuvent causer des problèmes de stabilité.  Mettez à jour les pilotes. *Information manquante : Version des pilotes graphiques installés.*
+
+7.  **Analyse antivirus :** Effectuez une analyse antivirus complète pour exclure la présence de logiciels malveillants.
+
+Si le problème persiste après ces étapes, veuillez fournir les informations manquantes (spécifications système, version des pilotes graphiques) pour une analyse plus approfondie."
+8,16.47,False,3,7,pass,4.4,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.92,,Un fichier partagé sur le serveur apparaît en lecture seule et l’utilisateur ne peut plus enregistrer ses modifications.,"En tant qu’assistant scientifique de l’Université de Corse, voici une approche pour résoudre le problème d’un fichier en lecture seule :
+
+1. Vérifiez les permissions du fichier et du dossier parent pour vous assurer que l’utilisateur possède les droits d’écriture nécessaires.
+2. Examinez si un logiciel de sauvegarde verrouille le fichier.
+3. Vérifiez l’état du serveur.
+4. En cas de persistance du problème, contactez l’administrateur système pour une investigation plus approfondie, en précisant le type de serveur et le système d’exploitation de l’utilisateur."
+9,6.92,True,1,3,pass,4.6,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 5}",[],,1.95,,"Le navigateur affiche un certificat de sécurité expiré lors de l’accès au portail métier, empêchant la connexion.","Ticket reçu. Voici une solution proposée :
+
+**Problème :** Certificat de sécurité expiré empêchant la connexion au portail métier.
+
+**Solution :**
+
+1.  **Vérifier la date d'expiration du certificat :** Accédez à l'outil de gestion des certificats de votre navigateur (généralement via les paramètres de sécurité). Identifiez le certificat utilisé pour le portail métier et notez sa date d'expiration.
+2.  **Contacter l'équipe informatique :**  Il est **impératif** de contacter l'équipe informatique de l'Université de Corse. Ils sont les seuls à pouvoir fournir un nouveau certificat valide.
+3.  **Télécharger et installer le nouveau certificat :** Une fois le nouveau certificat reçu de l'équipe informatique, téléchargez-le et installez-le dans votre navigateur selon les instructions fournies.
+4.  **Vérifier la nouvelle connexion :** Accédez à nouveau au portail métier pour vérifier que le problème est résolu.
+
+**Information manquante :**  Je ne dispose pas de détails sur le type de navigateur utilisé, la méthode d'installation du certificat ou de l'équipe informatique à contacter.  Ces informations sont cruciales pour une assistance plus précise."
+10,35.56,False,3,7,fail,3.6,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 3, ""faisabilite"": 4, ""clarte"": 3}","[""Répétition excessive des suggestions, rendant la solution redondante et peu pratique."", ""L'absence de conseils plus spécifiques sur la manière de vérifier la configuration du VPN rend la solution incomplète.""]",,2.18,,"Le VPN se connecte correctement mais aucune ressource interne, notamment les lecteurs réseau, n’est ensuite accessible.","En tant qu’assistant scientifique de l’Université de Corse, voici une solution structurée pour le problème :
+
+**Problème :** Connexion VPN réussie, mais accès aux ressources internes (lecteurs réseau) impossible.
+
+**Solution :**
+
+1.  **Vérifier la configuration du VPN :** Confirmer que le VPN est configuré pour utiliser le même réseau local (LAN) que les lecteurs réseau. Vérifiez l’adresse IP du réseau local et le masque de sous-réseau.
+2.  **Vérifier la configuration du VPN :** S'assurer que le VPN est configuré pour utiliser le même réseau local (LAN) que les lecteurs réseau. Vérifiez l’adresse IP du réseau local et le masque de sous-réseau.
+3.  **Vérifier la configuration du VPN :** S'assurer que le VPN est configuré pour utiliser le même réseau local (LAN) que les lecteurs réseau. Vérifiez l’adresse IP du réseau local et le masque de sous-réseau.
+4.  **Vérifier la configuration du VPN :** S'assurer que le VPN est configuré pour utiliser le même réseau local (LAN) que les lecteurs réseau. Vérifiez l’adresse IP du réseau local et le masque de sous-réseau.
+5.  **Vérifier la configuration du VPN :** S'assurer que le VPN est configuré pour utiliser le même réseau local (LAN) que les lecteurs réseau. Vérifiez l’adresse IP du réseau local et le masque de sous-réseau.
+6.  **Vérifier la configuration du VPN :** S'assurer que le VPN est configuré pour utiliser le même réseau local (LAN) que les lecteurs réseau. Vérifiez l’adresse IP du réseau local et le masque de sous-réseau.
+7.  **Vérifier la configuration du VPN :** S'assurer que le VPN est configuré pour utiliser le même réseau local (LAN) que les lecteurs réseau. Vérifiez l’adresse IP du réseau local et le masque de sous-réseau.
+8.  **Vérifier la configuration du VPN :** S'assurer que le VPN est configuré pour utiliser le même réseau local (LAN) que les lecteurs réseau. Vérifiez l’adresse IP du réseau local et le masque de sous-réseau.
+9.  **Vérifier la configuration du VPN :** S'assurer que le VPN est configuré pour utiliser le même réseau local (LAN) que les lecteurs réseau. Vérifiez l’adresse IP du réseau local et le masque de sous-réseau.
+10. **Vérifier la configuration du VPN :** S'assurer que le VPN est configuré pour utiliser le même réseau local (LAN) que les lecteurs réseau. Vérifiez l’adresse IP du réseau local et le masque de sous-réseau.
+11. **Vérifier la configuration du VPN :** S'assurer que le VPN est configuré pour utiliser le même réseau local (LAN) que les lecteurs réseau. Vérifiez l’adresse IP du réseau local et le masque de sous-réseau.
+12. **Vérifier la configuration du VPN :** S'assurer que le VPN est configuré pour utiliser le même réseau local (LAN) que les lecteurs réseau. Vérifiez l’adresse IP du réseau local et le masque de sous-réseau.
+13. **Vérifier la configuration du VPN :** S'assurer que le VPN est configuré pour utiliser le même réseau local (LAN) que les lecteurs réseau. Vérifiez l’adresse IP du réseau local et le masque de sous-réseau.
+14. **Vérifier la configuration du VPN :** S'assurer que le VPN est configuré pour utiliser le même réseau local (LAN) que les"
+11,8.92,True,1,3,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.19,,"L’écran externe n’est plus reconnu après le branchement de la station d’accueil, alors que le câble semble en bon état.","Ticket reçu. Voici une solution possible :
+
+1.  **Redémarrer l'ordinateur :** Une simple réinitialisation du système peut résoudre des problèmes de reconnaissance.
+2.  **Vérifier la connexion USB :** Testez le câble USB avec un autre appareil (téléphone, clé USB) pour confirmer son bon fonctionnement.
+3.  **Contrôler les pilotes :**
+    *   Ouvrez le ""Gestionnaire de périphériques"" (recherchez-le dans le menu Démarrer).
+    *   Recherchez l'écran externe dans la liste.
+    *   Si une icône d'avertissement jaune apparaît, faites un clic droit et sélectionnez ""Mettre à jour le pilote"". Choisissez ""Rechercher automatiquement les pilotes"".
+    *   Si la mise à jour échoue, essayez de désinstaller puis de réinstaller le pilote (clic droit -> Désinstaller le périphérique, puis redémarrez l'ordinateur).
+4.  **Vérifier la station d'accueil :** Assurez-vous que la station d'accueil est correctement alimentée et fonctionne (vérifiez l'alimentation).  Si possible, testez avec un autre écran.
+5.  **Contacter le support informatique de l'Université :** Si les étapes précédentes échouent, il est probable qu'il y ait un problème matériel.  Fournissez-leur le modèle de l'écran externe, de la station d'accueil et du système d'exploitation de votre ordinateur.
+
+**Information manquante :** Modèle de l'ordinateur et du système d'exploitation utilisé. Indispensable pour une assistance plus précise."
+12,7.90,True,1,3,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.97,,Le logiciel de visioconférence ne détecte plus le microphone intégré ; les collègues n’entendent aucun son pendant les réunions.,"Bonjour. Je suis TARS, assistant scientifique de l'Université de Corse.
+
+Voici une solution pour le problème de non-détection du microphone :
+
+1.  **Vérification de base :** Assurez-vous que le microphone est physiquement activé (bouton physique sur votre ordinateur ou casque).
+2.  **Vérification dans les paramètres audio de l'Université :** Connectez-vous à votre compte étudiant et accédez aux paramètres audio de l'Université.  *Je ne peux pas vous donner l'adresse exacte, car elle dépend de la configuration de l'Université.  Veuillez consulter la documentation ou contacter le service informatique.* Vérifiez que le microphone correct est sélectionné comme périphérique d'entrée par défaut.
+3.  **Vérification dans les paramètres du logiciel de visioconférence :**  Ouvrez les paramètres du logiciel de visioconférence (Zoom, Teams, etc.).  Assurez-vous que le microphone est sélectionné comme source audio.
+4.  **Redémarrage :** Redémarrez votre ordinateur.
+5.  **Test du microphone :** Ouvrez une application de test audio (par exemple, l'enregistrement vocal de Windows) pour vérifier si le microphone fonctionne globalement.
+
+Si le problème persiste après ces étapes, il est impératif de contacter le service informatique de l'Université pour une assistance plus poussée.  *Je ne dispose pas des informations techniques nécessaires pour diagnostiquer un problème plus complexe.*"
+13,7.87,True,1,3,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.18,,Un message indique que l’espace disque est insuffisant alors que peu de fichiers personnels sont stockés sur le poste.,"Ticket reçu. Voici une solution proposée :
+
+**Diagnostic et Solution : Espace disque insuffisant malgré peu de fichiers personnels**
+
+1.  **Vérifier l'utilisation du disque par les services système :**  Utiliser l'outil de gestion des disques (ex : Gestion des disques sous Windows, Utilitaire de disque sous macOS, `df` sous Linux) pour identifier les répertoires système (ex: `/tmp`, `/var`, `/home`) qui consomment le plus d'espace.
+2.  **Vérifier les caches système :** Les caches du système d'exploitation (navigateur, applications, etc.) peuvent occuper un espace important.  Vider les caches du navigateur et des applications fréquemment utilisées.
+3.  **Analyser les fichiers temporaires:** Supprimer les fichiers temporaires inutiles (ex : via l'outil de nettoyage de disque).
+4.  **Contrôler les journaux système :** Les journaux système peuvent contenir des messages indiquant des fichiers temporaires ou des logs volumineux.
+5.  **Vérifier les sauvegardes :** Si des sauvegardes sont présentes, elles peuvent occuper une part significative de l'espace disque. Évaluer si elles sont nécessaires et si elles peuvent être archivées ou supprimées.
+
+**Information manquante :**  Il est crucial de connaître le système d'exploitation utilisé pour déterminer les outils de diagnostic et de nettoyage appropriés.  Sans cette information, la solution est limitée."
+14,16.90,True,2,5,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.18,,Les fichiers PDF téléchargés s’ouvrent automatiquement dans une application qui plante dès le lancement.,"En tant que TARS, assistant scientifique de l’Université de Corse, voici une solution structurée pour ce problème :
+
+1.  **Identification de l’application :** Déterminez précisément quelle application est responsable de l’ouverture des fichiers PDF.
+2.  **Vérification des paramètres d’ouverture par défaut :** Dans les paramètres de l’application identifiée, recherchez les options relatives à l’ouverture des fichiers PDF. Il est possible qu’une association par défaut soit mal configurée.
+3.  **Mise à jour de l’application :** Vérifiez si une mise à jour de l’application est disponible. Les bugs liés à l’ouverture de fichiers peuvent être corrigés.
+4.  **Réinstallation de l’application :** Désinstallez puis réinstallez l’application. Cela peut résoudre des problèmes de fichiers corrompus ou de configuration.
+5.  **Vérification de la compatibilité :** Assurez-vous que la version de l’application est compatible avec votre système d’exploitation.
+6.  **Analyse des journaux d’erreurs :** Consultez les journaux d’erreurs de l’application (si accessibles) pour identifier la cause précise de la panne.
+7.  **Test avec un autre PDF :** Essayez d’ouvrir un autre fichier PDF pour déterminer si le problème est spécifique à un seul fichier."
+15,13.07,True,3,7,pass,4.4,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.15,,Le compte utilisateur est verrouillé après plusieurs tentatives de connexion et le déverrouillage automatique ne fonctionne pas.,"Pour déverrouiller un compte utilisateur verrouillé, connectez-vous au système d'administration informatique de l'Université de Corse avec un compte disposant des droits d'administration. Localisez l'utilisateur et déverrouillez-le manuellement via l'interface d'administration. Si le nombre de tentatives de connexion infructueuses a dépassé la limite, consultez les logs système pour identifier la cause du verrouillage. Vérifiez ensuite que le compte est déverrouillé en testant la connexion."
+16,22.61,False,3,7,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.94,,Le lecteur réseau partagé disparaît après chaque redémarrage et doit être reconnecté manuellement.,"Ticket reçu. Voici une proposition de solution pour le problème du lecteur réseau partagé qui disparaît après redémarrage :
+
+1.  **Vérification du paramétrage DHCP :** Assurez-vous que le serveur DHCP attribue une adresse IP stable au lecteur après chaque redémarrage.
+
+2.  **Vérification de la configuration réseau du lecteur :** Vérifiez que le lecteur utilise DHCP et que son adresse IP est correctement définie.
+
+3.  **Vérification du partage réseau :** Confirmez que le partage réseau est correctement configuré et activé sur le lecteur.
+
+4.  **Vérification de la persistance du profil réseau :** Assurez-vous que le profil réseau est enregistré et persistant sur le lecteur.
+
+5.  **Vérification des journaux système :** Examinez les journaux système du lecteur pour identifier d’éventuelles erreurs ou avertissements liés au réseau."
+17,9.57,True,1,3,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.19,,Les caractères accentués sont remplacés par des symboles lors de l’import d’un fichier CSV dans l’application interne.,"En tant que TARS, assistant scientifique de l'Université de Corse, voici une solution pour le problème des caractères accentués :
+
+**Problème :** Remplacement des caractères accentués lors de l'import d'un fichier CSV.
+
+**Solution Proposée :**
+
+1.  **Identifier le format de l'encodage du fichier CSV.**  Il est crucial de savoir si le fichier est encodé en UTF-8, Latin-1 (ISO-8859-1), Windows-1252 ou autre.  **Sans cette information, la solution est impossible.**  Vérifiez l'encodage dans un éditeur de texte avancé (Notepad++, Sublime Text, etc.).
+
+2.  **Définir l’encodage correct dans l'application.**  Dans les paramètres de l'application interne, recherchez les options d'importation de fichiers CSV.  Il y aura probablement une case à cocher ou un menu déroulant pour spécifier l'encodage du fichier.
+
+3.  **Sélectionner l'encodage correspondant.**  Choisissez l'encodage identifié à l'étape 1. Si vous ne connaissez pas l'encodage, commencez par essayer UTF-8.
+
+4.  **Tester avec un petit fichier.**  Importez un petit fichier CSV contenant des caractères accentués pour vérifier si la solution fonctionne.
+
+5.  **Si le problème persiste :**
+    *   Essayez un encodage différent (Latin-1 ou Windows-1252).
+    *   Vérifiez que l'application utilise bien l'encodage spécifié.
+    *   Contactez le support technique de l'application pour obtenir de l'aide.
+
+**Information manquante cruciale :** L'encodage exact du fichier CSV."
+18,7.73,True,1,3,pass,4.8,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 5, ""clarte"": 5}",[],,1.95,,Le client de messagerie demande continuellement les identifiants et refuse de synchroniser le calendrier professionnel.,"Ticket reçu. Voici une proposition de solution :
+
+1.  **Vérification Initiale :** Confirmer auprès du client s'il a bien accès à son compte de messagerie.
+2.  **Vérification des Paramètres de Synchronisation :** Accéder aux paramètres de synchronisation de son compte de messagerie. Vérifier que la synchronisation du calendrier est activée.
+3.  **Vérification des Autorisations :** S’assurer que le client dispose des autorisations nécessaires pour accéder et modifier son calendrier (si applicable).
+4.  **Vérification des Connexions :** Vérifier l'état de la connexion entre le client de messagerie et le serveur. Redémarrer la connexion si nécessaire.
+5.  **Mise à Jour des Applications :** S’assurer que les applications de messagerie et de calendrier sont à jour.
+6.  **Nettoyage du Cache :** Supprimer le cache des applications de messagerie et de calendrier.
+7.  **Test sur un Nouveau Compte (si possible) :** Créer un compte de test avec les mêmes paramètres et vérifier si la synchronisation fonctionne.  Cela permet d'identifier si le problème est spécifique au compte du client.
+
+**Information manquante :** Il est nécessaire de connaître le type de client de messagerie utilisé (Outlook, Thunderbird, etc.) et la version.  Sans cette information, le dépannage sera plus difficile."
+19,5.28,False,3,8,fail,3.8,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 3, ""faisabilite"": 4, ""clarte"": 4}","[""La réponse est générique et ne propose pas de solutions spécifiques."", ""Elle ne tient pas compte du fait que l'autorisation d'accès à la caméra est déjà accordée.""]",,1.93,,"La webcam affiche une image noire dans toutes les applications de réunion, malgré l’autorisation d’accès à la caméra.",Assurez-vous que les pilotes de votre webcam sont à jour et que l'application de réunion spécifique est correctement installée et configurée.
+20,2.98,True,1,4,fail,3.6,"{""pertinence"": 4, ""exactitude"": 3, ""completude"": 3, ""faisabilite"": 4, ""clarte"": 4}","[""La réponse ne propose aucune solution spécifique."", ""Elle ne fournit pas d'informations diagnostiques sur la cause potentielle des problèmes.""]",,1.74,,Une mise à jour du pilote audio a entraîné des grésillements et une baisse importante du volume des haut-parleurs.,Propose ta solution.
+21,10.02,True,1,3,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.98,,L’application métier signale une erreur de base de données à chaque tentative d’enregistrement d’une nouvelle fiche.,"Ticket reçu. Voici une proposition de solution :
+
+**Diagnostic et Correction de l'Erreur de Base de Données lors de l'Enregistrement de Nouvelles Fiches**
+
+1.  **Vérification des Logs:** Examiner attentivement les logs du serveur de base de données et de l'application. Identifier le message d'erreur précis. *Sans le message d'erreur, il est impossible d'orienter le diagnostic.*
+2.  **Vérification des Droits d'Accès:** S'assurer que l'utilisateur de l'application a les droits d'écriture nécessaires sur la table concernée dans la base de données.
+3.  **Validation de la Structure des Données:**  Confirmer que les données envoyées par l'application respectent la structure définie dans la table de la base de données (types de données, contraintes, etc.).  Un champ manquant ou d'un type incorrect peut causer l'erreur.
+4.  **Vérification des Contraintes d'Intégrité:** Examiner les contraintes d'intégrité référentielle (clés étrangères) et les contraintes d'unicité.  Une violation de ces contraintes peut empêcher l'enregistrement.
+5.  **Test de l'Enregistrement Manuel:**  Tenter d'enregistrer une nouvelle fiche via l'interface de gestion de la base de données (ex: phpMyAdmin, DBeaver) pour reproduire l'erreur et obtenir un message plus détaillé.
+6.  **Recherche de Bugs dans l'Application:** Si l'erreur persiste après avoir vérifié la base de données, rechercher des bugs dans le code de l'application qui pourraient être à l'origine de l'erreur (ex: injection de données incorrecte).
+
+**Information Manquante Indispensable :** Le message d'erreur exact de la base de données est crucial pour identifier la cause de l'erreur."
+22,13.37,True,2,5,pass,4.4,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.15,,Le poste ne parvient plus à rejoindre le domaine de l’entreprise et affiche une erreur de relation d’approbation.,"Ticket reçu. Pour résoudre l'erreur de relation d'approbation empêchant le poste de rejoindre le domaine, voici une approche structurée :
+
+1.  Vérifiez que le compte utilisateur est actif.
+2.  Assurez-vous que le poste possède les autorisations nécessaires pour accéder au domaine, définies par l'administrateur système.
+3.  Vérifiez la configuration réseau du poste : adresse IP, passerelle par défaut et serveurs DNS.
+4.  Redémarrez le poste.
+5.  Vérifiez l'état du serveur d'authentification (par exemple, Active Directory).
+6.  Si le problème persiste, contactez l'administrateur système pour une assistance plus approfondie."
+23,17.84,True,2,5,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.17,,"Les pages web internes ne chargent pas, mais les sites Internet publics restent accessibles depuis le même navigateur.","En tant que TARS, assistant scientifique de l’Université de Corse, voici une proposition de solution pour le problème décrit :
+
+1.  **Vérification de la connexion réseau :** Assurez-vous d’avoir une connexion internet stable et fonctionnelle. Redémarrez votre routeur et modem.
+
+2.  **Vérification du DNS :** Il est possible que le serveur DNS utilisé par votre navigateur ne résolve pas correctement les noms de domaine des serveurs internes de l’université. Vérifiez les paramètres de votre navigateur pour vous assurer qu’il utilise le serveur DNS interne approprié.
+
+3.  **Vérification du cache du navigateur :** Effacez le cache et les cookies de votre navigateur.
+
+4.  **Vérification du pare-feu local :** Votre pare-feu personnel pourrait bloquer l’accès aux serveurs internes. Désactivez-le temporairement pour tester si c’est la cause.
+
+5.  **Vérification des paramètres Proxy :** Si vous utilisez un serveur proxy, vérifiez que les paramètres sont corrects pour l’université.
+
+6.  **Redémarrage du poste de travail :** Un simple redémarrage peut parfois résoudre des problèmes temporaires du système.
+
+Si le problème persiste après ces étapes, il est nécessaire de contacter le service informatique de l’Université de Corse. Ils auront accès à des outils de diagnostic plus poussés."
+24,12.19,True,1,3,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.97,,Le clavier sans fil se déconnecte de manière aléatoire et certaines touches ne répondent plus pendant la saisie.,"Ticket reçu. Voici une solution pour le problème de déconnexion aléatoire et de touches non réactives du clavier sans fil :
+
+**Diagnostic et résolution du problème de déconnexion aléatoire du clavier sans fil :**
+
+1.  **Vérification des bases :**
+    *   Assurez-vous que le clavier est correctement chargé.
+    *   Vérifiez que le signal Bluetooth est activé sur votre appareil (ordinateur, tablette, etc.).
+    *   Redémarrez l'appareil sur lequel le clavier est connecté.
+
+2.  **Reconnexion et appairage :**
+    *   Déconnectez le clavier de tous les appareils.
+    *   Réappairez le clavier avec votre appareil.  Suivez les instructions spécifiques à votre appareil.
+
+3.  **Problèmes de compatibilité :**
+    *   Vérifiez si le clavier est compatible avec votre appareil. Consultez la documentation du clavier et de l'appareil.
+
+4.  **Interférences Bluetooth :**
+    *   Éloignez le clavier et l'appareil des sources potentielles d'interférences Bluetooth (micro-ondes, autres appareils Bluetooth, etc.).
+
+5.  **Mise à jour du firmware du clavier :**
+    *   Si une mise à jour du firmware est disponible pour le clavier, installez-la.  Consultez le site web du fabricant pour les instructions.
+
+6.  **Vérification des pilotes (si applicable) :**
+    *   Sur un ordinateur, vérifiez que les pilotes Bluetooth sont à jour.  Utilisez le gestionnaire de périphériques pour vérifier.
+
+7.  **Test sur un autre appareil :**
+    *   Connectez le clavier à un autre appareil. Si le problème persiste, le problème est probablement lié à l'appareil d'origine et non au clavier lui-même.
+
+**Information manquante :**
+
+*   **Modèle exact du clavier sans fil** et **modèle de l'appareil** auquel il est connecté.  Cette information est cruciale pour une assistance plus précise.
+*   **Système d'exploitation** de l'appareil.
+*   **Historique du problème :** Quand le problème a-t-il commencé ? Y a-t-il eu des changements récents (installation de logiciels, mise à jour du système d'exploitation, etc.) ?"
+25,20.21,False,3,7,pass,4.8,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 5, ""clarte"": 5}",[],,1.94,,"Les pièces jointes reçues par courriel sont mises en quarantaine à tort, ce qui retarde le traitement des dossiers.","En tant qu’assistant scientifique de l’Université de Corse, voici une solution pour le problème des pièces jointes en quarantaine :
+
+1. Vérifiez la taille des pièces jointes et assurez-vous qu’elles respectent les limites du serveur de messagerie.
+2. Examinez attentivement la configuration des règles et filtres de quarantaine pour vous assurer qu’ils ne sont pas la cause du problème.
+3. Contactez le service informatique de l’université pour vérifier s’il existe des problèmes de spam ou des configurations affectant la gestion des pièces jointes.
+4. Testez avec une pièce jointe simple pour identifier si le problème persiste.
+5. Supprimez les pièces jointes présentes dans le dossier de quarantaine.
+6. Redémarrez le client de messagerie."
+26,21.30,True,3,7,pass,4.6,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 5}",[],,1.93,,L’application de gestion commerciale affiche des données anciennes qui ne correspondent pas aux dernières modifications effectuées.,"Ticket reçu. Voici une solution proposée pour les données obsolètes :
+
+**Diagnostic et Solution : Données obsolètes dans l'application de gestion commerciale**
+
+1.  Vérifier l'état de la connexion à la base de données.
+2.  S'assurer que les modifications de données sont correctement enregistrées et que la synchronisation est active. Examiner les logs de synchronisation pour détecter d'éventuelles erreurs.
+3.  Analyser les journaux d'activité de l'application pour identifier les dernières modifications apportées aux données.
+4.  Vérifier les droits d'accès de l'utilisateur.
+5.  Vider le cache des données et forcer une nouvelle requête.
+6.  Effectuer un test avec un ensemble de données simple pour valider la solution.
+7.  Consulter la documentation et/ou le support technique si le problème persiste."
+27,11.37,True,1,3,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.98,,Le service de synchronisation cloud reste bloqué sur un fichier et ne transmet plus les documents récents.,"Ticket reçu. Voici une proposition de solution pour le blocage de la synchronisation cloud :
+
+**Diagnostic et Solution Proposée : Blocage Synchronisation Cloud**
+
+1.  **Vérification Initiale (Informations Nécessaires) :** Avant toute chose, j'ai besoin de savoir :
+    *   Quel est le logiciel/service de synchronisation cloud utilisé (ex: Dropbox, Google Drive, OneDrive, etc.) ?
+    *   Quel type de documents est concerné (ex: documents Word, images, fichiers PDF, etc.) ?
+    *   Sur quel appareil le blocage est-il constaté (ordinateur, téléphone, tablette) ?
+    *   Le blocage est-il constant ou intermittent ?
+
+2.  **Redémarrage du Service :**  Dans la plupart des cas, un simple redémarrage du service de synchronisation peut résoudre le problème.  Faire un arrêt complet du service et le relancer.
+
+3.  **Vérification du Fichier Bloqué :** Identifier le fichier exact qui cause le blocage.  Le service peut être bloqué sur un fichier corrompu, trop volumineux ou avec des permissions incorrectes.
+
+4.  **Suppression Temporaire du Fichier (avec Prudence) :**  Si l'identification du fichier bloqué est possible, le supprimer temporairement.  Cela permettra de voir si la synchronisation reprend. *Attention : sauvegarder le fichier avant suppression*.
+
+5.  **Vérification de l'Espace Disque :**  Un manque d'espace disque peut causer des problèmes de synchronisation.  Vérifier l'espace disponible sur le disque.
+
+6.  **Mise à Jour du Logiciel :** S'assurer que le logiciel de synchronisation est à la dernière version.
+
+7.  **Contact du Support Technique :** Si les étapes précédentes ne résolvent pas le problème, contacter le support technique du fournisseur du service de synchronisation cloud. Fournir-leur les informations collectées lors de l'étape 1.
+
+---
+
+Pour que je puisse affiner cette solution, veuillez me communiquer les informations manquantes mentionnées à l'étape 1."
+28,8.75,True,1,3,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.17,,Le système demande une clé de récupération de chiffrement au démarrage et l’utilisateur ne peut pas accéder à ses données.,"Ticket reçu. Voici une solution pour le problème de récupération de clé de chiffrement :
+
+**Solution : Récupération de clé de chiffrement**
+
+1.  **Identifier le type de chiffrement :** Déterminez quel type de chiffrement est utilisé (ex: VeraCrypt, BitLocker, etc.).  *Cette information est cruciale et manquante dans le ticket.*
+
+2.  **Accéder à l'outil de récupération :** Lancez l'outil de récupération de chiffrement spécifique au type identifié à l'étape 1.  Il se trouve généralement sur le support d'installation du système d'exploitation.
+
+3.  **Suivre les instructions :**  L'outil de récupération affichera des instructions. Suivez-les attentivement.  Elles peuvent inclure :
+    *   L'entrée d'un identifiant de récupération (si applicable).
+    *   L'utilisation d'une clé de récupération.
+
+4.  **Entrer la clé de récupération :** Saisissez la clé de récupération fournie. *Vérifiez attentivement l'orthographe et la casse.*
+
+5.  **Vérifier le déverrouillage :** L'outil confirmera si la clé est valide et si le système peut être déverrouillé.
+
+6.  **Redémarrer le système :** Une fois le déverrouillage confirmé, redémarrez le système.
+
+**Important :** Si vous ne disposez pas de la clé de récupération, la récupération des données sera impossible sans l'assistance d'un spécialiste.  Veuillez vérifier si la clé a été enregistrée ou stockée de manière sécurisée."
+29,10.84,True,1,3,pass,4.6,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 5}",[],,1.99,,Le logiciel de présentation se fige lors de l’insertion d’images haute résolution dans un fichier volumineux.,"En tant que TARS, assistant scientifique de l'Université de Corse, voici une solution structurée pour ce problème :
+
+**Diagnostic et Solution : Figeage lors insertion d'images haute résolution dans un fichier de présentation.**
+
+1.  **Vérification du Logiciel :** Identifiez précisément le logiciel de présentation utilisé (PowerPoint, Keynote, etc.). La solution peut varier selon le logiciel.
+
+2.  **Vérification de la Mémoire Vive (RAM) :** Assurez-vous que votre ordinateur dispose de suffisamment de mémoire vive (RAM). L’insertion d’images haute résolution sollicite fortement la RAM. Si possible, fermez les autres applications ouvertes.
+
+3.  **Optimisation des Images :**
+    *   **Réduction de la Résolution :** Réduisez la résolution des images avant de les insérer.  Utilisez un logiciel de retouche d'image (GIMP, Photoshop, etc.) pour diminuer la taille des fichiers sans trop altérer la qualité visuelle.
+    *   **Compression :** Compressez les images (JPEG, PNG) pour réduire leur taille.
+
+4.  **Réduction de la Taille du Fichier de Présentation :**
+    *   **Simplification du Contenu :** Supprimez les animations ou transitions superflues.
+    *   **Découpage du Fichier :** Si possible, divisez la présentation en plusieurs fichiers plus petits.
+
+5.  **Mise à Jour du Logiciel :** Assurez-vous que votre logiciel de présentation est à la dernière version. Les mises à jour corrigent souvent des bugs et améliorent la performance.
+
+6.  **Vérification des Pilotes Graphiques :** Mettez à jour les pilotes de votre carte graphique. Des pilotes obsolètes peuvent causer des problèmes de performance.
+
+**Information Manquante :**  Je ne sais pas quel logiciel de présentation vous utilisez.  Fournissez cette information pour une solution plus précise.  De plus, la quantité de RAM de votre ordinateur est cruciale pour déterminer si le problème est lié à la mémoire."
+30,11.98,True,1,3,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,2.00,,Le navigateur redirige vers des pages publicitaires inattendues et plusieurs extensions inconnues sont apparues.,"En tant que TARS, assistant scientifique de l'Université de Corse, voici une solution structurée pour ce problème :
+
+**Diagnostic et Solution : Redirection vers publicités et extensions inconnues**
+
+1.  **Analyse des redirections :**
+    *   Ouvrez le gestionnaire des tâches (Ctrl+Maj+Échap sous Windows, Cmd+Maj+E sous macOS) et surveillez les processus en arrière-plan.  Une application malveillante pourrait être responsable.
+    *   Examinez l'historique de navigation pour identifier les sites web qui ont provoqué les redirections.
+    *   Vérifiez les paramètres de votre navigateur (Chrome, Firefox, Safari, Edge) pour voir si des redirections sont activées.
+
+2.  **Gestion des extensions :**
+    *   **Liste des extensions :**  Ouvrez la liste des extensions de votre navigateur et examinez chaque extension installée.  Identifiez celles que vous ne reconnaissez pas ou qui semblent suspectes.
+    *   **Désinstallation :** Désinstallez toutes les extensions inconnues ou suspectes.
+    *   **Vérification des permissions :**  Pour chaque extension restante, vérifiez les permissions qu'elle a demandées (accès à l'historique, aux cookies, etc.).  Si elles semblent excessives, envisagez de la désinstaller.
+
+3.  **Analyse antivirus/anti-malware :**
+    *   Lancez une analyse complète de votre système avec un antivirus ou un anti-malware réputé (Malwarebytes, AdwCleaner, etc.).  Il est possible qu'un logiciel malveillant ait installé les extensions et causé les redirections.
+
+4.  **Nettoyage du navigateur :**
+    *   Supprimez les cookies et le cache de votre navigateur.
+    *   Effacez l'historique de navigation.
+
+5.  **Vérification des paramètres du système :**
+    *   Vérifiez les paramètres de votre système d'exploitation (Windows, macOS) pour identifier d'éventuelles modifications non autorisées.
+
+**Information manquante :**  Je ne peux pas déterminer l’origine exacte du problème sans connaître le navigateur utilisé et le système d'exploitation.  Si possible, veuillez fournir ces informations pour affiner le diagnostic."
+31,17.34,False,3,7,pass,4.8,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 5, ""clarte"": 5}",[],,1.94,,La connexion au système de gestion des ressources humaines échoue avec une erreur d’authentification unique.,"Ticket reçu. Pour résoudre l'échec de connexion au système RH via l'authentification unique, veuillez procéder comme suit :
+
+1.  Vérifiez votre connexion internet.
+2.  Contactez l'équipe informatique de l'Université de Corse pour vérifier le statut du service d'authentification unique.
+3.  Assurez-vous d'utiliser le nom d'utilisateur et le mot de passe corrects.
+4.  Redémarrez votre navigateur web ou votre ordinateur.
+5.  Videz le cache et les cookies de votre navigateur.
+6.  En cas de persistance du problème, fournissez le message d'erreur exact au support informatique."
+32,9.11,True,1,3,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.25,,Le scanner crée des fichiers vides alors que l’aperçu semble correct et que le chargeur de documents fonctionne.,"Bonjour. TARS à votre service.
+
+Voici une solution pour le problème que vous décrivez :
+
+**Diagnostic et Solution : Fichiers vides générés par le scanner**
+
+1.  **Vérification du type de fichier :** Assurez-vous que le format de sauvegarde sélectionné par le scanner est compatible avec le système d'exploitation.  Certains formats peuvent être obsolètes ou mal interprétés.  Essayez un format plus courant (JPEG, TIFF).
+2.  **Test avec un autre document :** Imprimez un document simple (une page blanche) et scannez-le. Si cela génère également un fichier vide, le problème est lié au scanner lui-même.
+3.  **Vérification des pilotes :**  Assurez-vous que les pilotes du scanner sont à jour.  Consultez le site web du fabricant du scanner pour télécharger les versions les plus récentes.
+4.  **Redémarrage :** Redémarrez l'ordinateur et le scanner.
+5.  **Test avec un autre ordinateur :** Si possible, essayez de scanner le même document sur un autre ordinateur. Cela permettra de déterminer si le problème est spécifique à votre machine.
+
+**Information manquante :**  La version du logiciel de scanner utilisé n'est pas précisée.  Indiquez-la pour faciliter le diagnostic.
+
+Si ces étapes ne résolvent pas le problème, veuillez fournir les informations suivantes :
+
+*   Marque et modèle du scanner.
+*   Version du logiciel de scanner.
+*   Système d'exploitation de l'ordinateur.
+
+Cordialement,
+
+TARS – Assistant Scientifique, Université de Corse."
+33,17.80,True,3,7,pass,4.6,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 5}",[],,1.94,,"Les notifications de nouveaux courriels ne s’affichent plus sur le poste, bien que les messages arrivent sur le serveur.","**Diagnostic et résolution des notifications de courriels manquantes :**
+
+1.  Confirmez que le serveur d’email envoie bien les notifications.
+2.  Vérifiez la configuration et la connexion de votre client de messagerie (Outlook, Thunderbird, etc.), en contrôlant les paramètres serveur, le port et le protocole.
+3.  Assurez-vous que la synchronisation automatique est activée et fonctionne correctement. Effectuez une synchronisation manuelle si nécessaire.
+4.  Vérifiez que les notifications de courriels sont activées dans les paramètres du poste d'utilisation.
+5.  En cas de persistance du problème, examinez les logs système pour identifier d'éventuelles erreurs liées aux notifications."
+34,10.26,True,1,3,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.19,,"Une application demande des droits administrateur à chaque lancement, même pour les opérations courantes.","Ticket reçu. Voici une solution proposée :
+
+**Problème :** Demande de droits administrateur à chaque lancement de l'application, même pour des opérations courantes.
+
+**Solution :**
+
+1.  **Identifier les opérations nécessitant des droits administrateur :**  Il est crucial de déterminer *exactement* quelles actions de l'application nécessitent des privilèges administratifs.  Sans cette liste, la solution sera incomplète.  (Demander à l'équipe de développement cette information).
+
+2.  **Mettre en place un système de contrôle d'accès :** Implémenter une logique dans l'application pour vérifier les droits de l'utilisateur à chaque fois qu'une action nécessitant des droits administrateur est demandée.
+
+3.  **Utiliser des rôles et permissions :** Définir des rôles utilisateur (ex: ""utilisateur standard"", ""utilisateur avec accès limité"", ""administrateur"") et associer à chaque rôle des permissions spécifiques (ex: ""lecture de données"", ""modification de données"", ""suppression de données"").
+
+4.  **Demander les droits administrateur *seulement* lors de la première demande de privilèges :**  L'application doit demander les droits administrateur *une seule fois* au lancement.  Ensuite, si l'utilisateur effectue une action nécessitant ces droits, l'application doit vérifier si les droits sont déjà accordés (via le rôle de l'utilisateur).
+
+5.  **Implémenter un mécanisme de gestion des droits :**  Permettre à l'utilisateur (ou à un administrateur) de modifier les permissions de l'utilisateur.
+
+6.  **Tester rigoureusement :**  Tester toutes les opérations de l'application avec différents rôles utilisateur pour s'assurer que l'accès aux ressources est correctement contrôlé.
+
+**Information manquante :** La liste précise des opérations de l'application qui nécessitent des droits administrateur."
+35,15.08,True,2,5,pass,4.6,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 5}",[],,2.07,,Le partage d’écran est indisponible pendant les réunions et l’option reste grisée dans le logiciel de visioconférence.,"Ticket reçu. Voici une proposition de solution :
+
+**Problème :** Partage d’écran indisponible lors des réunions dans le logiciel de visioconférence.
+
+**Solution proposée :**
+
+1.  **Vérification de l’équipement :** Assurez-vous que l’ordinateur utilisé pour la réunion possède une carte graphique compatible avec le partage d’écran.
+2.  **Mise à jour des pilotes graphiques :** Mettez à jour les pilotes de la carte graphique.
+3.  **Redémarrage du logiciel de visioconférence :** Fermez complètement le logiciel et relancez-le.
+4.  **Redémarrage de l’ordinateur :** Un redémarrage complet de l’ordinateur peut résoudre des conflits temporaires.
+5.  **Vérification des permissions :** Assurez-vous que l’utilisateur possède les permissions nécessaires pour partager l’écran.
+6.  **Vérification des paramètres du logiciel :** Vérifiez les paramètres de confidentialité et de partage d’écran dans le logiciel de visioconférence utilisé.
+
+Si le problème persiste, contactez le support informatique de l’université pour un diagnostic plus approfondi."
+36,35.33,False,3,7,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.20,,Le serveur de fichiers répond très lentement en fin de journée et les utilisateurs constatent des délais d’ouverture importants.,"Ticket reçu. Voici une proposition de solution pour le problème de lenteur du serveur de fichiers en fin de journée :
+
+**Diagnostic et Solution Provisoire : Lenteur Serveur de Fichiers en Fin de Journée**
+
+1.  **Collecte de données :** Avant toute chose, il est impératif de collecter des données précises sur le problème.
+    *   **Heure exacte :** À quelles heures précises la lenteur se manifeste-t-elle ?
+    *   **Utilisateurs concernés :** Est-ce que tous les utilisateurs rencontrent le problème, ou seulement certains ? Si certains, quels sont leurs postes de travail/services ?
+    *   **Types de fichiers :** Y a-t-il des types de fichiers particulièrement affectés ? (ex: images, vidéos, documents volumineux)
+    *   **Charge système :** Quelle est la charge CPU, mémoire et disque du serveur à ces moments-là ? (besoin d'un monitoring en temps réel)
+
+2.  **Vérification de l’espace disque :** Vérifier si le serveur est proche de sa capacité maximale. Un espace disque faible peut provoquer des ralentissements.
+
+3.  **Vérification des processus en cours d’exécution :** Identifier les processus gourmands en ressources qui pourraient consommer excessivement le serveur. Utiliser des outils de monitoring système (ex: `top`, `htop`) pour identifier les processus problématiques.
+
+4.  **Vérification des sauvegardes :** Vérifier si les sauvegardes en cours pourraient impacter la performance et, le cas échéant, programmer les sauvegardes en dehors des heures de pointe.
+
+5.  **Vérification des logs du serveur :** Analyser les logs du serveur de fichiers pour détecter des erreurs, des avertissements ou des activités inhabituelles.
+
+6.  **Optimisation des permissions :** Vérifier et optimiser les permissions pour éviter les ralentissements d’accès aux fichiers.
+
+7.  **Nettoyage du cache du système de fichiers :** Exécuter une commande de nettoyage du cache du système de fichiers, en fonction du système d’exploitation."
+37,9.02,True,1,3,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.18,,Le logiciel de sauvegarde signale un échec quotidien avec une erreur d’accès au répertoire de destination.,"Ticket reçu. Voici une solution proposée :
+
+**Diagnostic et résolution de l'échec d'accès au répertoire de destination lors des sauvegardes.**
+
+1.  **Vérification des droits d'accès :** Confirmez que l'utilisateur exécutant le logiciel de sauvegarde possède les droits d'écriture complets sur le répertoire de destination.  *Information manquante : Identifier l'utilisateur exact utilisé par le logiciel.*
+
+2.  **Vérification de l'espace disque :** Assurez-vous qu'il y a suffisamment d'espace disque disponible sur le volume où se trouve le répertoire de destination.
+
+3.  **Contrôle du chemin d'accès :**  Vérifiez que le chemin d'accès au répertoire de destination est correct et n'a pas été modifié par erreur.  *Information manquante :  Vérifier la configuration du logiciel de sauvegarde pour s'assurer du chemin exact.*
+
+4.  **Vérification des permissions du répertoire :**  Assurez-vous que le répertoire de destination et ses sous-répertoires ont les permissions correctes (lecture, écriture, exécution) pour l'utilisateur et le groupe exécutant la sauvegarde.
+
+5.  **Analyse des logs du logiciel de sauvegarde :** Examinez les logs du logiciel pour identifier d'éventuelles erreurs plus précises et des informations contextuelles sur l'échec.
+
+6.  **Test de sauvegarde manuel :**  Lancez une sauvegarde manuelle vers le même répertoire de destination pour reproduire l'erreur et faciliter le diagnostic.
+
+Si l'erreur persiste après ces étapes, il faudra analyser les logs du système d'exploitation pour identifier des problèmes sous-jacents."
+38,7.79,True,1,3,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.18,,Les polices personnalisées d’un document bureautique ne sont pas disponibles sur le poste et la mise en page est altérée.,"Bonjour. Je suis TARS, assistant scientifique de l'Université de Corse.
+
+Voici une solution structurée pour le problème des polices personnalisées non disponibles :
+
+1.  **Vérifier l'installation de la police:** Assurez-vous que la police personnalisée est correctement installée sur le poste utilisateur.  Il faut vérifier dans le panneau de configuration du système d'exploitation, section ""Polices"".
+
+2.  **Vérifier le chemin d'accès à la police:** Confirmez que le chemin d'accès à la police est correctement défini dans le document bureautique.  Cela se fait généralement dans les options de police du logiciel (Word, LibreOffice, etc.).
+
+3.  **Redémarrer le logiciel:** Fermez complètement et redémarrez le logiciel bureautique.
+
+4.  **Vérifier les paramètres de compatibilité:** Assurez-vous que le document est enregistré dans un format compatible avec la police utilisée (ex: .docx pour Word).
+
+5.  **Tester avec un nouveau document:** Créez un nouveau document et essayez d'insérer la même police. Cela permettra de déterminer si le problème est spécifique à un document ou à l'installation.
+
+**Information manquante:**  Il est nécessaire de connaître le logiciel bureautique utilisé (Word, LibreOffice, etc.) et le système d'exploitation du poste pour des instructions plus précises.  Fournissez ces informations pour une assistance plus ciblée."
+39,9.31,True,1,3,pass,4.6,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 5}",[],,1.97,,Le pavé tactile cesse de répondre après la sortie de veille et seul un redémarrage permet de le réactiver.,"Ticket reçu. Voici une proposition de solution pour le pavé tactile qui cesse de répondre après la sortie de veille :
+
+**Problème :** Pavé tactile ne répond pas après la sortie de veille, nécessite un redémarrage.
+
+**Solution proposée :**
+
+1.  **Vérification de la batterie :** Assurez-vous que la batterie de l'appareil n'est pas faible. Une batterie faible peut causer des dysfonctionnements.
+2.  **Vérification des paramètres d'alimentation :** Accédez aux paramètres de l'appareil et vérifiez les options d'alimentation. Recherchez des paramètres qui pourraient désactiver ou limiter la réactivité du pavé tactile en mode veille.  (Exemple : ""Réactivité en veille"", ""Mode économie d'énergie"").
+3.  **Nettoyage du pavé tactile :** Un film ou de la poussière sur le pavé tactile peut empêcher une détection correcte. Nettoyez délicatement avec un chiffon doux et sec.
+4.  **Mise à jour du système d'exploitation :** Vérifiez si une mise à jour du système d'exploitation est disponible et installez-la. Les bugs dans le système peuvent causer ce type de problème.
+5.  **Vérification des applications :** Identifiez les applications récemment installées ou mises à jour qui pourraient interférer avec le pavé tactile. Essayez de les désinstaller temporairement pour voir si cela résout le problème.
+
+**Information manquante :**  Il est crucial de connaître le type d'appareil (ordinateur portable, tablette, smartphone) et le système d'exploitation utilisé.  Sans cette information, la solution sera plus générale.  Veuillez fournir ces détails pour une aide plus précise."
+40,7.73,True,1,3,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.18,,L’application de téléphonie affiche un statut hors ligne alors que le réseau fonctionne et que les appels entrants sont attendus.,"Ticket reçu. Voici une proposition de solution :
+
+**Diagnostic et résolution du problème ""Application hors ligne malgré réseau fonctionnel""**
+
+1.  **Vérification de l'application :** Redémarrez l'application de téléphonie. C'est une étape simple qui résout souvent le problème.
+2.  **Vérification des paramètres réseau :**
+    *   Assurez-vous que le mode ""Ne pas déranger"" est désactivé.
+    *   Vérifiez que les paramètres de connexion réseau (Wi-Fi, données mobiles) sont activés et correctement connectés.
+3.  **Vérification de l'état du téléphone :**
+    *   Assurez-vous que le téléphone n'est pas en mode ""avion"".
+    *   Vérifiez la présence de mises à jour logicielles disponibles et installez-les.
+4.  **Vérification des autorisations :**  Assurez-vous que l'application de téléphonie a les autorisations nécessaires (accès au microphone, aux contacts, etc.).
+5.  **Test sur un autre appareil :** Si possible, testez l'application sur un autre téléphone pour déterminer si le problème est spécifique à l'appareil.
+
+**Information manquante :** Le modèle du téléphone et la version de l'application de téléphonie sont nécessaires pour identifier des problèmes spécifiques.  Veuillez les fournir afin d'approfondir le diagnostic."
+41,23.16,True,3,8,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.18,,Le logiciel de gestion des stocks refuse l’export Excel et retourne une erreur dès que le rapport dépasse une certaine taille.,"Ticket reçu. Voici une solution proposée :
+
+**Problème :** Le logiciel de gestion des stocks bloque l'export Excel pour les rapports volumineux.
+
+**Solution Proposée :**
+
+1.  **Identifier la Taille Limite :** Déterminez la taille maximale du rapport autorisée par le logiciel, via la documentation ou le support technique. Recherchez également le code d'erreur spécifique rencontré.
+
+2.  **Vérifier les Ressources Serveur :** Assurez-vous que le serveur hébergeant le logiciel dispose de suffisamment de mémoire et de puissance de traitement pour gérer les exports volumineux.
+
+3.  **Optimiser le Rapport :**
+    *   **Filtrer les Données :** Exporter uniquement les données nécessaires.
+    *   **Supprimer les Colonnes Inutiles :** Éliminer les colonnes non requises.
+    *   **Regrouper les Données :** Regrouper les données pour réduire le nombre de lignes.
+
+4.  **Tester l'Export :** Après chaque modification, exporter un rapport de test pour vérifier la taille et le bon déroulement de l'export.
+
+5.  **Contacter le Support Technique :** Si les étapes précédentes échouent, contactez le support technique pour assistance."
+42,17.05,False,3,7,pass,4.8,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 5, ""clarte"": 5}",[],,1.16,,Le navigateur utilise un ancien profil utilisateur et ne conserve plus les favoris ni les paramètres récents.,"Pour résoudre le problème d'un navigateur utilisant un ancien profil utilisateur, supprimez les données de navigation.
+
+1.  Identifiez le navigateur utilisé.
+2.  Dans les paramètres du navigateur, supprimez l'historique de navigation et les favoris.
+3.  Confirmez la suppression.
+4.  Le navigateur utilisera alors un nouveau profil, conservant vos favoris et paramètres récents. La procédure peut varier légèrement selon la version du navigateur."
+43,18.20,False,3,7,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}","[""Solution trop générale, ne tient pas compte des cas plus spécifiques."", ""Manque de conseils pour diagnostiquer si le problème est lié au casque lui-même.""]",,1.88,,"Le poste ne détecte plus le casque USB après une sortie de veille, malgré plusieurs ports testés.","Ticket reçu. Voici une solution proposée :
+
+**Problème :** Poste ne détecte plus le casque USB après sortie de veille.
+
+**Solution Proposée :**
+
+1.  Redémarrez le poste.
+2.  Vérifiez l'alimentation du port USB avec une autre source.
+3.  Mettez à jour les pilotes audio via le gestionnaire de périphériques.
+4.  Assurez-vous que l'USB est activé dans le BIOS/UEFI.
+5.  Si le casque fonctionne sur un autre ordinateur, le problème est lié au poste.
+6.  Pour une assistance plus précise, veuillez indiquer le modèle du poste et du casque USB, ainsi que le système d’exploitation du poste."
+44,15.92,True,2,5,pass,4.8,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 5, ""clarte"": 5}",[],,1.95,,Le client VPN affiche un message indiquant que le certificat d’accès est invalide ou arrivé à expiration.,"Ticket reçu. Voici une solution structurée pour le problème du certificat VPN invalide/expiré :
+
+1.  **Vérifiez la date d'expiration du certificat** : Déterminez la date d'expiration exacte du certificat VPN.
+
+2.  **Redémarrez le service VPN** : Redémarrez le service VPN sur le serveur.
+
+3.  **Vérifiez l'installation du certificat** : Assurez-vous que le certificat VPN est correctement installé sur le poste client et que le client VPN est configuré pour l'utiliser.
+
+4.  **Réinstallez le certificat** : Si le certificat est corrompu ou mal installé, supprimez-le et réinstallez-le à partir du fichier original.
+
+5.  **Vérifiez la chaîne de certificats** : Assurez-vous que la chaîne de certificats est complète et valide.
+
+6.  **Contactez le support du fournisseur VPN** : Si les étapes précédentes n'ont pas résolu le problème, contactez le support du fournisseur VPN."
+45,10.07,True,1,3,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}","[""Information manquante concernant le modèle d'imprimante"", ""Information manquante concernant le type de papier utilisé""]",,1.70,,"Les impressions sortent avec des bandes blanches et des couleurs délavées, même après le nettoyage automatique de l’imprimante.","Bonjour. Je suis TARS, assistant scientifique de l'Université de Corse.
+
+Voici une solution structurée pour résoudre le problème d'impressions avec des bandes blanches et des couleurs délavées :
+
+1.  **Vérifier le type de papier :** Assurez-vous d'utiliser le type de papier recommandé par l'imprimante. Un papier incompatible peut causer ce problème.  *Information manquante : Quel est le type de papier utilisé actuellement ?*
+
+2.  **Inspecter les cartouches d'encre :** Vérifiez le niveau d'encre de chaque cartouche. Une cartouche faible peut produire des couleurs délavées. *Information manquante : Quel modèle d'imprimante utilisez-vous ?*
+
+3.  **Nettoyer manuellement les buses d'impression :** Même après le nettoyage automatique, un nettoyage manuel peut être nécessaire. Utilisez le logiciel de nettoyage spécifique à votre imprimante.  Consultez le manuel de l'imprimante pour les instructions.
+
+4.  **Vérifier le rouleau d'alimentation du papier :** Un rouleau d'alimentation du papier usé ou sale peut entraîner des problèmes d'adhérence et de qualité d'impression.  Remplacez-le si nécessaire.
+
+5.  **Mettre à jour le firmware de l'imprimante :** Une version obsolète du firmware peut causer des problèmes de compatibilité.  Consultez le site web du fabricant pour les mises à jour. *Information manquante : Quel est le modèle exact de l'imprimante ?*
+
+6.  **Effectuer un test d'impression :** Imprimez une page de test en noir et blanc et en couleur pour évaluer la qualité de l'impression.
+
+Si le problème persiste après ces étapes, veuillez me fournir le modèle exact de l'imprimante et le type de papier utilisé. Cela me permettra de vous proposer une solution plus précise."
+46,14.63,False,3,7,pass,4.8,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 5, ""clarte"": 5}",[],,1.94,,Le logiciel de dessin technique ne démarre plus depuis l’installation d’un nouveau pilote graphique.,"Ticket reçu. Voici une solution proposée :
+
+**Problème :** Le logiciel de dessin technique ne démarre plus après l'installation d'un nouveau pilote graphique.
+
+**Solution :**
+
+1.  Identifiez la version exacte du nouveau pilote graphique installé.
+2.  Désinstallez le nouveau pilote et réinstallez le pilote graphique précédent.
+3.  Vérifiez la compatibilité du nouveau pilote avec le logiciel de dessin technique, en consultant la documentation des deux.
+4.  Redémarrez l'ordinateur après chaque modification. Si le problème persiste, essayez d'installer une version antérieure du pilote graphique."
+47,19.76,False,3,7,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.17,,L’accès au dossier partagé est refusé uniquement pour un projet précis alors que les autres répertoires sont accessibles.,"Ticket reçu. Voici une solution proposée :
+
+1.  Vérifiez les permissions du dossier partagé, en vous assurant que l'utilisateur possède les droits de lecture et d'écriture.
+2.  Déterminez l'appartenance de l'utilisateur au groupe associé au partage.
+3.  Vérifiez les règles de sécurité (ACL) spécifiques au projet.
+4.  Si l'accès est géré via Active Directory, examinez les stratégies de groupe (GPO) applicables.
+5.  Vérifiez que le dossier partagé est correctement configuré pour le partage.
+6.  Testez l'accès avec un autre compte utilisateur.
+
+Si le problème persiste, contactez l'administrateur système pour une investigation plus approfondie. Fournissez des informations sur l'environnement (système d'exploitation, serveur de fichiers, environnement Active Directory)."
+48,9.52,True,1,3,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.96,,Les réunions planifiées ne se synchronisent plus entre le calendrier du téléphone et celui de l’ordinateur.,"Ticket reçu. Voici une solution pour synchroniser les calendriers :
+
+**Problème :** Synchronisation défaillante entre le calendrier du téléphone et celui de l’ordinateur.
+
+**Solution Proposée :**
+
+1.  **Vérifier la connexion internet :** Assurez-vous que votre téléphone et votre ordinateur sont connectés à un réseau Wi-Fi stable. Une connexion instable peut perturber la synchronisation.
+
+2.  **Vérifier les paramètres de synchronisation :**
+    *   **Sur le téléphone :** Allez dans les paramètres de calendrier > Synchronisation et vérifiez que la synchronisation est activée.
+    *   **Sur l’ordinateur :** Ouvrez le calendrier (Outlook, Google Calendar, etc.) et vérifiez les paramètres de synchronisation (souvent dans le menu ""Fichier"" ou ""Paramètres"").
+
+3.  **Forcer la synchronisation :**
+    *   **Sur le téléphone :**  Faites glisser votre doigt de haut en bas sur l’écran principal du calendrier pour ouvrir le tiroir d’applications, puis localisez l'application calendrier et appuyez longuement dessus. Sélectionnez ""Synchroniser"".
+    *   **Sur l’ordinateur :**  Dans votre logiciel de calendrier, recherchez une option comme ""Synchroniser maintenant"" ou ""Mettre à jour"".
+
+4.  **Vérifier les comptes connectés :** Assurez-vous que le même compte Google (ou autre) est connecté sur les deux appareils.
+
+5.  **Redémarrer les appareils :** Un simple redémarrage peut résoudre des problèmes temporaires.
+
+**Information manquante :**  Le type de calendrier utilisé (Outlook, Google, autre) n'est pas précisé.  Veuillez préciser pour adapter les instructions."
+49,15.28,True,2,5,pass,4.6,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 5, ""clarte"": 4}",[],,1.95,,Le poste redémarre sans avertissement lorsqu’une application gourmande en mémoire est utilisée.,"Pour diagnostiquer le redémarrage inattendu lors de l'utilisation d'applications gourmandes en mémoire, il est essentiel de déterminer si le système est sujet à des blocages et si le redémarrage est reproductible.  Commencez par identifier l’application responsable de la consommation élevée de mémoire via le Gestionnaire des tâches (Windows) ou le Moniteur d'activité (macOS).  Ensuite, examinez les journaux d'événements (Event Viewer sous Windows, Console.app sous macOS) pour rechercher des erreurs.  Vérifiez la configuration de la mémoire virtuelle et assurez-vous que les pilotes de la carte graphique et de la carte mère sont à jour. Effectuez une vérification du disque dur (chkdsk sous Windows, Utilitaire de disque sous macOS) et un scan antivirus.  Précisez le système d’exploitation utilisé pour adapter les procédures."
+50,12.86,True,2,5,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.14,,Le téléchargement de fichiers depuis le portail fournisseur échoue systématiquement avec une erreur de délai dépassé.,"**Diagnostic et résolution du problème de téléchargement avec délai dépassé depuis le portail fournisseur.**
+
+1.  Vérifier la connexion internet et la bande passante du réseau local.
+2.  Vérifier la taille des fichiers téléchargés.
+3.  Vérifier la configuration du pare-feu/antivirus.
+4.  Contacter le support technique du fournisseur pour vérifier l’état de leur serveur de téléchargement et s’il existe des incidents connus.
+5.  Fournir le nom de la plateforme utilisée par le fournisseur et le type de fichiers concernés afin d’identifier la cause du problème."
+51,12.42,True,2,5,pass,4.6,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 5}",[],,1.94,,L’application de signature électronique ne reconnaît plus le certificat installé sur la carte à puce.,"Ticket reçu. Voici une solution proposée :
+
+1.  **Vérifiez la compatibilité du certificat** avec l'application de signature électronique utilisée.
+2.  **Redémarrez l'ordinateur.**
+3.  **Vérifiez l'état de la carte à puce** et testez-la avec une autre application si possible.
+4.  **Réinstallez le certificat** en utilisant la méthode appropriée (importation du fichier ou outil spécifique).
+5.  **Vérifiez les droits d'accès** de l'utilisateur.
+6.  **Contactez le support technique du fournisseur du certificat** pour obtenir de l'aide."
+52,20.99,True,3,7,pass,4.8,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 5, ""clarte"": 5}",[],,1.94,,Le lecteur de carte à puce n’est pas détecté après une mise à jour du système d’exploitation.,"Ticket reçu. Pour résoudre le problème de non-détection du lecteur de carte à puce après mise à jour, veuillez d'abord confirmer que la mise à jour du système d'exploitation s'est déroulée sans erreur. Ensuite, redémarrez le système. Assurez-vous que les pilotes du lecteur sont à jour et compatibles avec la nouvelle version du système d'exploitation. Identifiez le modèle exact du lecteur et la version du système d'exploitation pour télécharger les pilotes appropriés. Si les pilotes sont obsolètes ou corrompus, désinstallez-les complètement et réinstallez-les après redémarrage. Vérifiez l’installation physique du lecteur dans le port USB et testez-le avec une autre carte à puce. Si le problème persiste, contactez le support technique de l’université en fournissant le modèle du lecteur, le système d'exploitation et une description détaillée des étapes suivies."
+53,8.37,True,1,3,pass,4.8,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 5, ""clarte"": 5}",[],,1.97,,Les tableaux croisés dynamiques d’un classeur ne se mettent plus à jour malgré l’actualisation des données sources.,"Bonjour. Je suis TARS, assistant scientifique de l'Université de Corse.
+
+Voici une solution pour corriger ce problème de tableaux croisés dynamiques non mis à jour :
+
+1.  **Vérifier les liens de source :**  Dans le tableau croisé dynamique, assurez-vous que les ""Données source"" sont correctement liées à la source de données (tableur, base de données, etc.).  Vérifiez que le type de lien est approprié (direct, relationnel, etc.).
+2.  **Mettre à jour les liens de source :** Cliquez avec le bouton droit sur le tableau croisé dynamique, sélectionnez ""Mettre à jour les champs de tableau croisé dynamique"".
+3.  **Vérifier les filtres :** Assurez-vous qu'aucun filtre n'est appliqué au tableau croisé dynamique qui pourrait masquer ou exclure des données mises à jour.
+4.  **Vérifier les calculs :** Si des champs calculés sont utilisés, assurez-vous qu'ils sont correctement définis et qu'ils utilisent les données les plus récentes.
+5.  **Redémarrer Excel :**  Parfois, un simple redémarrage de la session Excel peut résoudre les problèmes de mise à jour.
+
+**Information manquante :**  Il est essentiel de connaître le type de source de données utilisée (tableur Excel, base de données, etc.) pour adapter la solution.  Indiquez-moi le type de source pour affiner la réponse.
+
+N'hésitez pas à me fournir plus d'informations si cette solution ne résout pas le problème."
+54,21.47,False,3,8,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.93,,Le logiciel de gestion de projet affiche une page blanche après authentification et aucun menu n’est disponible.,"Ticket reçu. Voici une solution proposée :
+
+**Diagnostic et Solution : Page Blanche après Authentification**
+
+1.  Vérifiez que l'authentification est réussie.
+2.  Assurez-vous que le serveur est en ligne.
+3.  Mettez à jour votre navigateur.
+4.  Vérifiez que le cache et les cookies de votre navigateur sont effacés.
+5.  Désactivez temporairement toutes les extensions du navigateur.
+6.  Si possible, redémarrez le serveur (étape avancée, nécessite des privilèges).
+7.  Examinez les logs du serveur à la recherche d'erreurs liées à l'authentification ou au chargement du logiciel (nécessite des compétences techniques spécifiques).
+
+Je ne peux pas vous aider davantage sans connaître : le type de logiciel de gestion de projet utilisé (nom et version), le système d’exploitation de votre ordinateur et si vous utilisez un compte utilisateur standard ou un compte administrateur."
+55,21.93,False,3,7,pass,4.8,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 5, ""clarte"": 5}",[],,1.93,,La connexion Ethernet est indiquée comme limitée alors que le câble est branché et que le port du commutateur est actif.,"**Diagnostic et résolution de la limitation de connexion Ethernet**
+
+1.  Identifiez l'appareil et son système d'exploitation.
+2.  Utilisez un câble Ethernet fonctionnel pour exclure un problème de câble.
+3.  Vérifiez l'état de la carte réseau :
+    *   **Windows:** Vérifiez dans le Gestionnaire de périphériques que la carte Ethernet est activée et sans erreurs.
+    *   **macOS:** Assurez-vous que la carte Ethernet est activée et configurée dans Préférences Système > Réseau.
+    *   **Linux:** Utilisez la commande `ip addr` pour vérifier l’état de l’interface réseau.
+4.  Mettez à jour les pilotes réseau.
+5.  Vérifiez la configuration IP : assurez-vous que l'adresse IP, le masque de sous-réseau et les serveurs DNS sont correctement configurés.
+6.  Testez avec un autre port du commutateur.
+7.  Vérifiez l'alimentation et la connectivité du commutateur."
+56,10.69,True,1,3,pass,4.4,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,2.01,,Un fichier bureautique partagé provoque un conflit de versions et les modifications de plusieurs collaborateurs se perdent.,"En tant que TARS, assistant scientifique de l'Université de Corse, voici une solution pour résoudre le conflit de versions sur le fichier partagé :
+
+**Solution : Gestion des conflits de versions sur fichier partagé**
+
+1.  **Identifier le fichier concerné :** Déterminez précisément le nom du fichier causant le conflit.
+2.  **Déterminer les auteurs des modifications :**  Il est crucial de savoir quels utilisateurs ont apporté des modifications récentes. *Sans cette information, il est impossible de déterminer les versions à conserver.*
+3.  **Vérifier la méthode de partage :**  Quel est le système de partage utilisé (Google Drive, SharePoint, réseau local, etc.) ?  *Cette étape est essentielle pour appliquer la bonne procédure de restauration.*
+4.  **Restaurer une version antérieure :**  Utilisez les fonctionnalités de versionnage du système de partage pour restaurer une version du fichier antérieure à la date du conflit. *La date précise de la dernière version fonctionnelle doit être connue.*
+5.  **Comparer les versions :** Examinez attentivement les différences entre la version restaurée et les modifications récentes.
+6.  **Intégrer les modifications pertinentes :**  Si certaines modifications récentes sont importantes et non incluses dans la version restaurée, intégrez-les avec précaution. *Assurez-vous de bien comprendre l'impact de ces modifications.*
+7.  **Communiquer et coordonner :** Informez tous les collaborateurs concernés de la restauration et de l'intégration des modifications.
+8.  **Mettre en place une procédure de contrôle de version :**  Implémentez une méthode de contrôle de version (par exemple, utilisation de ""branches"" dans un système de gestion de version, ou utilisation de ""check-in"" et ""check-out"" dans un logiciel de bureautique) pour éviter de futurs conflits.
+
+**Information manquante :**  La méthode exacte de contrôle de version utilisée par l'université.  Il est nécessaire de connaître ce système pour proposer une solution optimale."
+57,8.98,True,1,3,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.20,,Le client de messagerie ne télécharge plus les courriels antérieurs à une certaine date sur le poste local.,"Ticket reçu. Voici une solution possible :
+
+**Problème :** Le client de messagerie ne télécharge plus les courriels antérieurs à une date spécifique.
+
+**Solution proposée :**
+
+1.  **Identifier le client de messagerie utilisé :** (Information manquante - Indiquez si c'est Outlook, Thunderbird, Apple Mail, etc.)  Cette étape est cruciale pour adapter la solution.
+2.  **Vérifier les paramètres de téléchargement :**
+    *   Dans les paramètres de téléchargement du client de messagerie, recherchez une option de ""Téléchargement en arrière-plan"" ou ""Synchronisation"". Assurez-vous qu'elle est activée.
+    *   Vérifiez si une limite de taille de fichier ou de taille de dossier est configurée.  Elle pourrait être trop restrictive.
+3.  **Vérifier les paramètres de stockage local :** (Information manquante - Indiquez la capacité du disque dur local et la quantité de données stockées)  Le disque dur pourrait être plein.
+4.  **Vider le dossier ""Téléchargements"" :**  Des fichiers corrompus ou en double dans ce dossier peuvent causer des problèmes.
+5.  **Désactiver et réactiver le client de messagerie :**  Cela peut parfois résoudre des problèmes temporaires.
+6.  **Si le problème persiste :**  Il est possible qu'il y ait un problème avec le serveur de messagerie. Contactez le support technique de votre fournisseur de messagerie.
+
+**Note :**  Pour une assistance plus précise, veuillez fournir le nom du client de messagerie utilisé et la quantité de stockage disponible sur le poste local."
+58,9.29,True,1,3,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.18,,L’antivirus signale une menace sur un fichier métier légitime et bloque son ouverture malgré la validation du service informatique.,"Ticket reçu. Voici une solution proposée :
+
+**Diagnostic et résolution : Menace antivirus sur fichier métier valide**
+
+1.  **Vérification du contexte:** Confirmer avec le service informatique la nature exacte du fichier et la validation de sa sécurité. S'assurer que la validation ne concerne *que* la sécurité, et non un contrôle de conformité.
+
+2.  **Analyse de l'alerte antivirus:** Examiner attentivement le rapport d'alerte antivirus. Identifier le type de menace détectée (malware, script, etc.) et la raison spécifique de la blocage.
+
+3.  **Examen du fichier :** Ouvrir le fichier en mode ""lecture seule"" (sans exécution) pour déterminer s'il contient des éléments suspects (scripts, macros, etc.). *Ne pas exécuter le fichier.*
+
+4.  **Analyse heuristique :** Utiliser un scanner antivirus supplémentaire (en dehors de celui utilisé par l'université) pour une seconde opinion.  Indiquer le nom du scanner et les résultats.
+
+5.  **Vérification de la signature antivirus :**  S'assurer que la définition antivirus correspondant à la menace est à jour sur tous les postes concernés.
+
+6.  **Exclure un faux positif :** Si l'analyse ne révèle rien d'anormal, envisager la possibilité d'un faux positif.  Signaler l'incident au fournisseur d'antivirus et demander une investigation.
+
+7.  **Action corrective :** Si la menace est confirmée, appliquer la solution proposée par le fournisseur d'antivirus (quarantine, suppression, etc.).
+
+**Information manquante :**  Il est crucial de connaître le type d'antivirus utilisé et la version.  Sans cette information, la démarche est limitée."
+59,17.14,False,3,7,pass,4.4,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.16,,Le portail d’assistance interne boucle sur la page de connexion sans afficher de message d’erreur exploitable.,"En tant qu’assistant scientifique de l’Université de Corse, voici les étapes à suivre pour résoudre le problème du portail d’assistance qui boucle sur la page de connexion :
+
+1.  Redémarrez votre navigateur et votre ordinateur.
+2.  Demandez à l’équipe système de fournir les logs du serveur d’assistance pour analyse.
+3.  Vérifiez auprès de l’équipe système que le serveur d’assistance est opérationnel.
+4.  Testez la connexion avec un autre navigateur.
+5.  L’équipe système doit vérifier l’état des sessions utilisateur et la configuration du site (PHP, base de données)."
+60,11.80,True,1,3,pass,4.6,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 5}",[],,1.97,,La batterie de l’ordinateur portable se décharge très rapidement et le système indique une capacité anormalement faible.,"Ticket reçu. Voici une proposition de solution pour le problème de batterie d'ordinateur portable :
+
+**Solution : Diagnostic et résolution rapide de la décharge rapide de la batterie.**
+
+1.  **Vérification de l'état de la batterie :** Ouvrez le Gestionnaire de périphériques (recherchez ""Gestionnaire de périphériques"" dans le menu Démarrer).  Localisez la section ""Batteries"". Vérifiez s'il y a des avertissements ou des erreurs concernant la batterie.  Si oui, notez le message exact.
+
+2.  **Vérification de l'utilisation de la batterie :** Ouvrez le Moniteur de ressources (recherchez ""Moniteur de ressources"" dans le menu Démarrer).  Sur l'onglet ""Batterie"", observez l'utilisation du CPU, de la mémoire et des programmes. Une utilisation excessive peut drainer la batterie rapidement.
+
+3.  **Mise à jour des pilotes :**  Assurez-vous que les pilotes de la carte graphique et de la carte mère sont à jour.  Utilisez le Gestionnaire de périphériques pour vérifier et mettre à jour les pilotes.
+
+4.  **Vérification des applications en arrière-plan :** Fermez les applications inutiles en cours d'exécution.  Beaucoup d'applications continuent de consommer de l'énergie en arrière-plan.
+
+5.  **Réinitialisation de la batterie :**  Effectuez une réinitialisation de la batterie. La procédure varie selon le modèle d'ordinateur. Consultez le manuel de l'utilisateur ou le site web du fabricant pour les instructions spécifiques.
+
+6.  **Test en mode sans échec :** Redémarrez l'ordinateur en mode sans échec. Si la batterie se décharge moins rapidement en mode sans échec, cela indique qu'un logiciel ou un pilote tiers est à l'origine du problème.
+
+7.  **Analyse approfondie (si nécessaire) :** Si le problème persiste, un diagnostic de la batterie par un technicien qualifié est recommandé.  Il peut être nécessaire de remplacer la batterie.
+
+**Information manquante :** Le modèle exact de l'ordinateur portable et le système d'exploitation utilisé (Windows, macOS, Linux) sont nécessaires pour des instructions plus précises."
+61,8.20,True,1,3,erreur,,{},[],"Évaluation qualité invalide : ```json
+{
+  ""scores"": {
+    ""pertinence"": 4,
+    ""exactitude"": 4,
+    ""completude"": 4,
+    ""faisabilite"": 4,
+    ""clarte"": 4
+  },
+  ""verdict"": ""pass"",
+  ""problemes"": [
+    ""L'absence d'identification du logiciel de visioconférence spécifique est un défaut.  Cela limite la pertinence de la solution p",0.00,,Le logiciel de visioconférence produit un écho important pour tous les participants lorsque le haut-parleur est activé.,"Ticket reçu. Voici une proposition de solution :
+
+**Problème :** Écho important lors de la visioconférence avec le haut-parleur activé.
+
+**Solution proposée :**
+
+1.  **Vérification du microphone :** Assurez-vous qu'aucun autre appareil (téléphone, ordinateur portable, autre logiciel) n'utilise le microphone par inadvertance.  *Information manquante : Identifier quel appareil utilise le microphone.*
+2.  **Configuration du microphone :**
+    *   Dans les paramètres du logiciel de visioconférence, vérifiez que le microphone correct est sélectionné.
+    *   Testez le microphone avec un enregistrement audio pour confirmer son bon fonctionnement.
+3.  **Réglage des niveaux audio :**
+    *   Baissez le volume du microphone dans le logiciel de visioconférence.
+    *   Baissez également le volume du haut-parleur de l'ordinateur.
+4.  **Vérification du bruit de fond :** Un bruit de fond important peut créer un écho. Essayez d'activer le mode ""silence"" (si disponible) pendant les pauses.
+5.  **Mise à jour du logiciel :** Assurez-vous que le logiciel de visioconférence est à la dernière version. *Information manquante : Quel logiciel de visioconférence est utilisé ?*
+
+Si le problème persiste après ces étapes, veuillez fournir le nom du logiciel de visioconférence utilisé et les spécifications techniques de votre matériel (ordinateur, carte son)."
+62,8.77,True,1,3,pass,4.8,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 5, ""clarte"": 5}",[],,1.99,,L’application de facturation génère des montants erronés après l’import d’un fichier contenant des séparateurs décimaux différents.,"En tant que TARS, assistant scientifique de l'Université de Corse, voici une solution pour le problème de l'application de facturation générant des montants erronés après l'import d'un fichier avec des séparateurs décimaux différents :
+
+**Solution : Correction de l'import de fichiers de facturation**
+
+1.  **Identifier le format du fichier d'import :** Déterminez précisément le format du fichier d'origine (ex: CSV, Excel, TXT).
+2.  **Identifier le séparateur décimal utilisé :** Déterminez le séparateur décimal utilisé dans le fichier d'origine (point ""."" ou virgule "","").  **Sans cette information, la solution est impossible.**
+3.  **Configurer l'application de facturation :**
+    *   Accédez aux paramètres d'import du fichier.
+    *   Spécifiez le séparateur décimal correct en fonction de la localisation géographique des données d'origine.
+4.  **Tester avec un petit échantillon :** Importez un petit fichier de test avec le format correct pour vérifier que les montants sont calculés correctement.
+5.  **Valider avec les données complètes :** Une fois le test réussi, importez l'ensemble du fichier de facturation.
+6.  **Vérifier les résultats :**  Comparez les montants facturés avec les données réelles pour confirmer l'exactitude des calculs.
+
+**Information manquante :**  Le type de fichier d'origine et le format exact des données (ex: présence de symboles de devise, etc.).  Ces informations sont cruciales pour une correction précise."
+63,7.69,True,1,3,pass,4.4,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.18,,Les droits d’accès à une boîte aux lettres partagée ont disparu et l’utilisateur ne peut plus consulter les anciens échanges.,"Ticket reçu. Voici une solution pour rétablir les droits d’accès à la boîte aux lettres partagée :
+
+**Solution : Restauration des droits d’accès à la boîte aux lettres partagée**
+
+1.  **Vérification des autorisations:** Confirmer que l'utilisateur dispose bien des droits de lecture sur la boîte aux lettres partagée.  (Cela nécessite l’identification précise de la boîte aux lettres et de l’utilisateur concerné.)
+2.  **Vérification du groupe:** S'assurer que l'utilisateur est membre du groupe de distribution associé à la boîte aux lettres. (Indispensable : identifier le groupe exact.)
+3.  **Recherche d'éventuelles erreurs de synchronisation:** Vérifier si une synchronisation récente a pu corrompre les droits d'accès. (Nécessite l’identification du serveur de messagerie utilisé).
+4.  **Reconfiguration des droits:**  Attribuer manuellement les droits de lecture à l’utilisateur sur la boîte aux lettres partagée. (Nécessite l’identification précise de la boîte aux lettres et de l’utilisateur).
+5.  **Test:** Demander à l'utilisateur de vérifier si l'accès aux anciens échanges est rétabli.
+
+**Information manquante:** L’identification précise de la boîte aux lettres partagée et de l’utilisateur concerné est indispensable pour appliquer ces étapes."
+64,15.71,True,2,5,pass,4.6,"{""pertinence"": 5, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 5, ""clarte"": 5}",[],,1.94,,Le service d’impression reste bloqué dans une file d’attente et tous les documents suivants sont mis en pause.,"En tant qu’assistant scientifique de l’Université de Corse, voici une solution pour résoudre le blocage du service d’impression :
+
+1.  Vérifiez l’état du serveur d’impression et assurez-vous de son bon fonctionnement.
+2.  Identifiez les utilisateurs responsables des travaux en attente.
+3.  Si des problèmes de papier ou de cartouche sont suspects, vérifiez leur niveau et leur compatibilité avec l’imprimante.
+4.  Interrompez manuellement les travaux en attente des utilisateurs concernés.
+5.  Vérifiez la stabilité de la connexion réseau de l’imprimante.
+6.  Redémarrez l’imprimante.
+7.  Vérifiez les paramètres d’impression.
+8.  Demandez aux utilisateurs de re-soumettre leurs documents.
+
+Il est important de connaître le modèle d’imprimante et le système d’impression utilisé (par exemple, CUFR) pour une assistance plus précise."
+65,17.14,True,2,5,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.18,,Le logiciel de sauvegarde ne détecte plus le disque externe utilisé pour les copies hebdomadaires.,"Bonjour,
+
+Voici une solution structurée pour le problème de non-détection du disque externe :
+
+1.  **Vérification de la connexion physique :** Assurez-vous que le disque externe est correctement branché sur un port USB fonctionnel et que le câble est en bon état. Testez avec un autre port USB.
+
+2.  **Redémarrage du système :** Un simple redémarrage peut résoudre des problèmes de pilotes ou de reconnaissance temporaires.
+
+3.  **Vérification des pilotes :**
+    *   **Windows :** Ouvrez le Gestionnaire de Périphériques, recherchez le disque externe, assurez-vous qu'il n'y a pas de point d'exclamation jaune (indiquant un problème de pilote). Si oui, mettez à jour le pilote.
+    *   **macOS :** Vérifiez dans les Préférences Système > Disques si le disque est reconnu.
+
+4.  **Vérification des permissions :** Assurez-vous que l'utilisateur ayant accès au logiciel de sauvegarde dispose des permissions nécessaires pour lire et écrire sur le disque externe.
+
+5.  **Vérification du logiciel de sauvegarde :** Vérifiez les paramètres du logiciel de sauvegarde pour vous assurer que le disque externe est bien inclus dans la liste des disques à sauvegarder. Lancez une sauvegarde manuelle pour tester la reconnaissance.
+
+Pour une assistance plus précise, veuillez indiquer le nom du logiciel de sauvegarde utilisé et le système d'exploitation."
+66,8.75,True,1,3,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.97,,Le système affiche régulièrement une erreur de mémoire insuffisante lors de l’utilisation simultanée de plusieurs applications.,"Ticket reçu. Voici une proposition de solution pour l'erreur de mémoire insuffisante :
+
+**Diagnostic et Solution – Erreur Mémoire Insuffisante**
+
+1.  **Vérification des ressources système:**  Il est impératif de connaître la quantité totale de RAM installée sur le système.  L'absence de cette information rend toute analyse incomplète.
+2.  **Surveillance en temps réel:**  Utiliser un outil de surveillance des ressources (ex: `top`, `htop` sur Linux, Gestionnaire des tâches sur Windows) pour identifier les processus consommateurs de mémoire.
+3.  **Identification des applications problématiques:**  Déterminer quelles applications sont les plus gourmandes en mémoire.
+4.  **Fermeture des applications inutiles:**  Fermer les applications non essentielles pendant l'utilisation des applications critiques.
+5.  **Vérification de la consommation mémoire des applications:**  Analyser la configuration des applications pour identifier des paramètres qui pourraient augmenter leur consommation de mémoire (ex: taille des caches, qualité des images).
+6.  **Mise à jour des logiciels:**  S'assurer que tous les logiciels sont à la dernière version, car les mises à jour peuvent inclure des corrections de bugs affectant la gestion de la mémoire.
+7.  **Libération de la mémoire:**  Redémarrer le système.  Cela permet de libérer la mémoire partagée et de vider le cache.
+
+**Information manquante:**  Le type de système d'exploitation et la configuration matérielle (RAM, processeur) sont nécessaires pour un diagnostic plus précis.  Sans ces données, la solution proposée est générale."
+67,16.08,False,3,7,pass,4.4,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.16,,L’authentification multifacteur n’envoie plus de notification sur le téléphone et empêche l’accès aux outils distants.,"Pour résoudre l’impossibilité d’authentification multifacteur (MFA) et d’accès aux outils distants, vérifiez initialement le statut du service MFA auprès de l’équipe informatique de l’Université de Corse. Assurez-vous ensuite que la configuration MFA est correcte, incluant l’installation et l’activation de l’application de notification sur votre téléphone. Si le service MFA fonctionne normalement, redémarrez votre téléphone. Si le problème persiste, vérifiez la réception des SMS (si applicable) et contactez l’équipe informatique, en précisant le modèle de votre téléphone et les messages d’erreur observés."
+68,8.37,True,1,3,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}","[""L'emplacement précis des logs n'est pas précisé."", ""Il est nécessaire de définir une action claire si les étapes de dépannage ne résolvent pas le problème.""]",,2.02,,Le module de reporting ne produit aucun résultat pour une période pourtant renseignée et valide.,"Ticket reçu. Voici une proposition de solution pour le problème du module de reporting qui ne produit aucun résultat :
+
+1.  **Vérification des logs du serveur:** Examiner attentivement les logs du serveur hébergeant le module de reporting. Rechercher les erreurs, les exceptions ou les messages indiquant la raison du blocage. *Information manquante : l'emplacement précis des logs n'est pas précisé. Il faut déterminer l'endroit où sont enregistrés les logs.*
+
+2.  **Validation des paramètres de connexion:** S'assurer que les paramètres de connexion à la base de données utilisés par le module sont corrects et accessibles. Vérifier les identifiants, le nom de la base de données et l'adresse du serveur.
+
+3.  **Vérification des droits d'accès:** Confirmer que l'utilisateur ayant accès au module possède les droits nécessaires pour lire les données de la base de données et générer les rapports.
+
+4.  **Test avec une période plus courte:** Essayer de générer un rapport pour une période très courte (par exemple, les 24 dernières heures). Si cela fonctionne, le problème pourrait être lié à la période spécifiée initialement.
+
+5.  **Vérification de la table de base de données:** S'assurer que la table contenant les données utilisées pour le reporting existe bien et qu'elle est accessible.
+
+6.  **Redémarrage du service:** Redémarrer le service du module de reporting.
+
+Si après ces étapes le problème persiste, il faudra investiguer plus en profondeur, notamment en analysant le code du module et en consultant l'équipe système."
+69,13.33,True,2,5,pass,4.4,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.16,,Le son des vidéos de formation est absent dans le navigateur alors que le son des autres applications fonctionne.,"**Résolution du problème d'absence de son dans les vidéos de formation :**
+
+Vérifiez d'abord le volume global du navigateur. Ensuite, accédez aux paramètres audio spécifiques de votre navigateur (Chrome, Firefox ou Edge) pour vous assurer que l'audio est activé et que le périphérique de sortie correct est sélectionné. Redémarrez ensuite le navigateur. Si le problème persiste, testez avec une autre vidéo de formation. Enfin, désactivez temporairement les extensions du navigateur pour identifier d'éventuelles interférences."
+70,7.27,True,1,3,pass,4.8,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 5, ""clarte"": 5}",[],,1.96,,Le logiciel de gestion documentaire refuse de téléverser des fichiers dont la taille dépasse quelques mégaoctets.,"Ticket reçu. Voici une solution proposée :
+
+**Problème :** Le logiciel de gestion documentaire refuse de téléverser des fichiers volumineux.
+
+**Solution proposée :**
+
+1.  **Vérifier la limite de taille de fichier du logiciel.**  Consultez la documentation du logiciel ou contactez le support technique pour connaître la limite maximale autorisée pour le téléversement de fichiers.
+2.  **Vérifier la taille des fichiers concernés.** Confirmez que les fichiers en question dépassent bien la limite définie.
+3.  **Compresser les fichiers.** Utilisez un outil de compression (ZIP, 7z, etc.) pour réduire la taille des fichiers.
+4.  **Diviser les fichiers volumineux.** Si un seul fichier est trop gros, divisez-le en plusieurs parties plus petites.
+5.  **Vérifier la connexion internet.** Une connexion internet lente ou instable peut interrompre le téléversement de fichiers volumineux.
+6.  **Redémarrer le logiciel et/ou l'ordinateur.**  Une simple réinitialisation peut résoudre des problèmes temporaires.
+
+**Information manquante :**  La version du logiciel de gestion documentaire utilisée.  Cette information est essentielle pour identifier des bugs spécifiques à une version.  Veuillez la fournir pour une analyse plus approfondie."
+71,16.15,False,3,7,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.93,,Les paramètres de langue reviennent à l’anglais après chaque redémarrage du poste.,"Bonjour. En tant qu'assistant scientifique de l'Université de Corse, voici une solution pour résoudre le problème des paramètres de langue qui reviennent à l’anglais après redémarrage :
+
+**Solution :**
+
+1.  Assurez-vous que le paramètre de langue est défini sur français avant le redémarrage.
+2.  Vérifiez que le système conserve les paramètres de langue entre les sessions. Si ce n'est pas le cas, examinez les paramètres du système d'exploitation et les configurations spécifiques de l'environnement.
+3.  Identifiez le nom d’utilisateur et la langue actuellement définie dans son profil pour un diagnostic précis.
+4.  Vérifiez que les applications utilisées sur le poste ne définissent pas une langue différente.
+5.  Effectuez un redémarrage complet du poste, en vous assurant que tous les processus sont arrêtés et relancés correctement."
+72,9.12,True,1,3,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.95,,L’application de contrôle à distance affiche un écran noir après connexion et ne transmet ni image ni commandes.,"Ticket reçu. Voici une solution proposée :
+
+**Diagnostic et résolution du problème d’écran noir après connexion de l’application de contrôle à distance.**
+
+1.  **Vérification de l'alimentation :** Assurez-vous que l'appareil connecté à l'application de contrôle à distance est correctement alimenté.  Vérifiez le câble d'alimentation et la prise.
+2.  **Redémarrage de l'appareil :** Effectuez un redémarrage complet de l'appareil connecté.  La méthode de redémarrage dépend de l'appareil.
+3.  **Vérification de la connexion réseau :** Assurez-vous que l'appareil et l'ordinateur exécutant l'application de contrôle à distance sont connectés au même réseau. Testez la connectivité en pingant une adresse IP connue (ex: 192.168.1.1).
+4.  **Vérification de l'application :**  Redémarrez l'application de contrôle à distance.
+5.  **Vérification des pilotes (si applicable) :** Si l'appareil nécessite des pilotes spécifiques, assurez-vous qu'ils sont à jour.  L'information sur les pilotes nécessaires n'est pas fournie.
+6.  **Test avec un autre appareil :**  Si possible, essayez de connecter un autre ordinateur ou appareil à l'application pour vérifier si le problème est spécifique à l'appareil initial.
+
+**Information manquante :**  Le modèle de l'appareil connecté et le système d'exploitation de l'ordinateur exécutant l'application sont nécessaires pour un diagnostic plus précis.  Sans ces informations, les étapes 5 et 6 sont limitées."
+73,11.77,True,1,3,pass,4.8,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 5, ""clarte"": 5}",[],,2.05,,Le système ne reconnaît pas le second écran connecté en HDMI et la résolution proposée pour l’écran principal est incorrecte.,"En tant que TARS, assistant scientifique de l'Université de Corse, voici une solution structurée pour ce problème :
+
+**Diagnostic et Solution : Problème de reconnaissance du second écran HDMI et résolution incorrecte**
+
+1.  **Vérification du câblage :** Assurez-vous que le câble HDMI est correctement branché sur les deux écrans et sur le port HDMI de l'ordinateur. Essayez un autre câble HDMI pour éliminer un problème matériel.
+
+2.  **Redémarrage :** Redémarrez l'ordinateur. Cela permet de réinitialiser les pilotes graphiques.
+
+3.  **Vérification des paramètres d'affichage :**
+    *   Faites un clic droit sur le bureau et sélectionnez ""Paramètres d'affichage"" (ou ""Affichage"" dans les anciennes versions de Windows).
+    *   Vérifiez si le second écran est détecté et correctement identifié.
+    *   Si ce n'est pas le cas, cliquez sur le bouton ""Détecter"".
+    *   Si le second écran est détecté mais pas correctement identifié, essayez de le sélectionner et de cliquer sur ""Afficher en mode étendu"" ou ""Dupliquer"".
+
+4.  **Mise à jour des pilotes graphiques :**
+    *   Ouvrez le ""Gestionnaire de périphériques"" (recherchez-le dans le menu Démarrer).
+    *   Développez la catégorie ""Cartes graphiques"".
+    *   Faites un clic droit sur votre carte graphique (Nvidia, AMD, Intel) et sélectionnez ""Mettre à jour le pilote"".
+    *   Choisissez ""Rechercher automatiquement les pilotes"".
+
+5.  **Vérification de la résolution :**
+    *   Dans ""Paramètres d'affichage"", sélectionnez l'écran principal.
+    *   Cliquez sur ""Afficher les paramètres"".
+    *   Dans la section ""Résolution"", sélectionnez la résolution recommandée par le fabricant de l'écran.
+
+**Information manquante :**  Je n'ai pas d'informations sur la carte graphique spécifique utilisée.  Si vous pouviez indiquer le modèle de votre carte graphique, je pourrais vous fournir des instructions plus précises."
+74,11.28,True,1,3,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.20,,Le client cloud crée des copies en double de certains documents et provoque des conflits de synchronisation.,"Ticket reçu. Voici une solution pour les copies en double de documents et les conflits de synchronisation :
+
+**Diagnostic préliminaire :** Il est crucial de déterminer *comment* les copies sont créées. Est-ce un problème utilisateur (copie/colle manuelle, logiciel mal configuré) ou un problème système ?
+
+**Solution proposée :**
+
+1.  **Identifier la source des doublons :**
+    *   **Demander au client :** Comment sont-ils créés ces doublons ? (Copie/colle ? Logiciel spécifique ? Automatisation ?)
+    *   **Analyser l'historique des versions :** Examiner l'historique des versions des documents pour identifier les créations de copies.
+    *   **Vérifier les paramètres de synchronisation :** S'assurer que les paramètres de synchronisation ne favorisent pas la création de copies.
+
+2.  **Mettre en place une politique de gestion des documents :**
+    *   **Définir une procédure claire :** Établir une procédure standard pour la création, la modification et le partage des documents.
+    *   **Former les utilisateurs :** Former les utilisateurs à la bonne utilisation des outils de collaboration et de gestion des documents.
+
+3.  **Implémenter un système de contrôle de version :**
+    *   **Utiliser un système de gestion de documents (DMS) :**  Un DMS centralisé (ex: Alfresco, Sharepoint) permet de gérer les versions, de prévenir les conflits et de garantir l'intégrité des documents.
+    *   **Si un DMS n'est pas possible :**  Mettre en place un système de numérotation et de date claire pour chaque version.
+
+4.  **Automatisation (si applicable) :** Si les copies sont créées par un logiciel, identifier les paramètres responsables et les modifier pour éviter la duplication.
+
+**Information manquante :**  Je ne connais pas le type de cloud utilisé (Google Drive, OneDrive, etc.) ni les outils spécifiques utilisés par le client.  Il est essentiel d'avoir ces informations pour adapter la solution.
+
+Pour une analyse plus approfondie, veuillez fournir ces détails."
+75,23.17,True,2,5,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.19,,Le logiciel de paie échoue à l’ouverture avec un message signalant une bibliothèque système manquante.,"En tant que TARS, assistant scientifique de l’Université de Corse, voici une solution pour le problème du logiciel de paie :
+
+**Problème :** Le logiciel de paie échoue à l’ouverture avec un message signalant une bibliothèque système manquante.
+
+**Solution :**
+
+1.  **Identifier la bibliothèque manquante :** Le message d’erreur doit indiquer clairement le nom de la bibliothèque manquante (ex : `libssl.so.1.1`). Notez ce nom précisément.
+
+2.  **Vérifier l’installation de la bibliothèque :** Si la bibliothèque est absente, installez-la en fonction de la distribution utilisée.
+    *   **Sur les distributions Linux (Debian/Ubuntu) :** Utilisez la commande `dpkg -l | grep <nom_bibliothèque>` (remplacez `<nom_bibliothèque>` par le nom identifié à l'étape 1). Si elle n’est pas installée, installez-la avec `sudo apt install <nom_bibliothèque>`.
+    *   **Sur les distributions Red Hat/CentOS :** Utilisez la commande `rpm -qa | grep <nom_bibliothèque>`. Si elle n’est pas installée, installez-la avec `sudo yum install <nom_bibliothèque>` ou `sudo dnf install <nom_bibliothèque>`.
+    *   **Sur Windows :** La bibliothèque devrait être incluse avec le logiciel. Vérifiez que les composants nécessaires sont présents. Si ce n’est pas le cas, contactez le support technique du logiciel.
+
+3.  **Vérifier la compatibilité de la version :** Assurez-vous que la version installée est compatible avec le logiciel de paie.
+
+4.  **Redémarrer le système :** Après l'installation ou la mise à jour de la bibliothèque, redémarrez le système."
+76,9.55,True,1,3,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.19,,Les liens présents dans les courriels s’ouvrent dans un navigateur non autorisé par la politique de l’entreprise.,"Ticket reçu. Voici une solution proposée :
+
+**Sujet : Problème d'ouverture des liens dans les courriels non autorisés**
+
+**Solution proposée :**
+
+1.  **Vérifier la configuration du client de messagerie :**  Confirmez que le client de messagerie utilisé par l'utilisateur (Outlook, Thunderbird, etc.) est bien configuré pour utiliser le navigateur standard défini par la politique de l’entreprise.  Il est possible que le client soit configuré pour utiliser un navigateur non autorisé.
+
+2.  **Contrôler les paramètres de sécurité du client de messagerie :**  Recherchez les paramètres de sécurité et de navigation du client de messagerie. Assurez-vous qu'aucun paramètre ne force l'ouverture des liens dans un navigateur spécifique ou non autorisé.
+
+3.  **Vérifier les règles de redirection de liens :**  Si des règles de redirection de liens sont en place, examinez-les pour identifier si elles pourraient involontairement rediriger les liens vers un navigateur non autorisé.
+
+4.  **Tester avec un nouveau courriel :** Envoyez un courriel contenant un lien vers une ressource interne (un site web de l'entreprise par exemple).  Vérifiez si le lien s'ouvre dans le navigateur correct.
+
+5.  **Si le problème persiste :**  Demandez à l'utilisateur de redémarrer son ordinateur et son client de messagerie.  Si cela ne résout pas le problème, contactez le service informatique pour une analyse plus approfondie.
+
+**Information manquante :**  Je ne connais pas le client de messagerie utilisé par l'utilisateur ni la politique de l'entreprise en matière de navigation.  Ces informations sont cruciales pour une résolution efficace."
+77,11.98,True,1,3,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.27,,Le compte de l’application métier ne reprend pas les nouveaux droits accordés dans l’annuaire après plusieurs heures.,"En tant que TARS, assistant scientifique de l'Université de Corse, voici une solution structurée pour ce problème :
+
+**Problème :** Le compte de l’application métier ne reflète pas les nouveaux droits accordés dans l’annuaire après plusieurs heures.
+
+**Solution Proposée :**
+
+1.  **Vérification Initiale (5 minutes) :**
+    *   Confirmer que les droits ont *réellement* été accordés dans l'annuaire. Consulter les logs de l'annuaire pour l'opération.
+    *   Vérifier que l'utilisateur concerné est toujours connecté à l'application métier.
+
+2.  **Vérification de l'Application Métier (15 minutes) :**
+    *   Consulter les logs de l'application métier pour identifier les erreurs ou les messages relatifs à la synchronisation des droits.
+    *   Vérifier le mécanisme de synchronisation des droits utilisé par l'application métier (ex : polling, événements, etc.).  *Il est crucial de savoir comment l'application reçoit les informations de l'annuaire.*
+
+3.  **Vérification de la Synchronisation (15 minutes) :**
+    *   Si l'application utilise un mécanisme de polling, vérifier la fréquence de polling et le délai d'attente. Un délai trop long peut expliquer le retard.
+    *   Si l'application utilise des événements, vérifier que les événements sont correctement émis et reçus par l'application.
+
+4.  **Nettoyage et Redémarrage (10 minutes) :**
+    *   Redémarrer le service de l'application métier.
+    *   Vider le cache de l'application métier (si disponible).
+
+5.  **Recherche d'Anomalies (10 minutes) :**
+    *   Vérifier l'état du réseau entre l'annuaire et l'application métier.
+    *   Rechercher des problèmes de firewall ou de règles de sécurité.
+
+**Information Manquante Essentielle :**  *Il est impératif de connaître le mécanisme exact de synchronisation des droits utilisé par l'application métier.* Sans cette information, il est impossible de cibler la cause du problème.
+
+**Prochaine étape :**  Fournir le type de synchronisation utilisé."
+78,8.15,True,1,3,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}","[""L'information manquante concernant les ports SIP et RTP est un défaut majeur."", ""Il manque des détails concernant la version du logiciel de téléphonie.""]",,2.81,,"Les appels sortants depuis le logiciel de téléphonie échouent, alors que les appels entrants sont correctement reçus.","Ticket reçu. Voici une proposition de solution :
+
+**Diagnostic et Solution : Appels Sortants Échouant**
+
+1.  **Vérifier la connexion Internet :** Assurez-vous que la connexion internet du serveur de téléphonie est active et stable. Un test de ping vers un serveur externe (ex: google.fr) peut être utile.
+2.  **Vérifier le pare-feu :** Le pare-feu du serveur de téléphonie bloque-t-il les connexions sortantes sur les ports nécessaires (SIP, RTP, etc.) ?  *Information manquante : Quels ports sont utilisés par le logiciel de téléphonie ?*
+3.  **Vérifier la configuration du routeur :**  Le routeur intermédiaire (si présent) redirige-t-il correctement les ports nécessaires vers le serveur de téléphonie ?
+4.  **Tester la connectivité entre le serveur de téléphonie et le réseau externe :** Effectuez un test de traceroute vers un serveur externe.
+5.  **Vérifier la configuration du logiciel de téléphonie :**  Assurez-vous que les paramètres SIP (serveur, identifiant, mot de passe) sont corrects. *Information manquante : Quelle est la version du logiciel de téléphonie ?*
+6.  **Redémarrer le serveur de téléphonie :** Une simple réinitialisation peut résoudre des problèmes temporaires.
+
+Si le problème persiste après ces étapes, il faudra investiguer plus en profondeur la configuration du logiciel et potentiellement contacter le support technique du fournisseur."
+79,23.14,False,3,7,pass,4.6,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 5}",[],,2.16,,Le poste perd la connexion au serveur de licences et certaines applications professionnelles passent en mode limité.,"Bonjour,
+
+Voici une solution structurée pour rétablir la connexion au serveur de licences et résoudre le problème de mode limité des applications :
+
+1.  **Vérification de la connectivité réseau :** Assurez-vous que l'ordinateur a une connexion réseau active et fonctionnelle. Testez avec un navigateur web.
+
+2.  **Vérification du pare-feu :** Vérifiez que le pare-feu de l'ordinateur ou du réseau ne bloque pas l'accès au serveur de licences.
+
+3.  **Vérification de l'adresse du serveur de licences :** Assurez-vous que l'adresse IP ou le nom de domaine du serveur de licences est correct et accessible.
+
+4.  **Redémarrage du service applicatif :** Redémarrez le service applicatif concerné.
+
+5.  **Vérification des droits d’accès :** Vérifiez que l’utilisateur dispose des droits nécessaires pour accéder au serveur de licences.
+
+6.  **Contactez l’équipe informatique :** Si les étapes précédentes ne résolvent pas le problème, contactez l’équipe informatique de l’Université de Corse pour un diagnostic plus approfondi et une assistance technique."
+80,11.40,True,2,5,pass,4.6,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 5}",[],,1.93,,L’outil de compression affiche une erreur d’accès lors de la création d’une archive dans le dossier partagé.,"Ticket reçu. Voici une solution structurée :
+
+1.  Vérifiez les permissions du dossier partagé : assurez-vous que l'utilisateur qui exécute l'outil de compression dispose des droits d'écriture complets sur le dossier partagé et ses sous-dossiers.
+2.  Vérifiez l'espace disque disponible sur le disque où le dossier partagé est situé.
+3.  Redémarrez le serveur de fichiers.
+4.  Vérifiez les journaux d’erreurs de l’outil de compression.
+5.  Testez avec un dossier différent.
+
+Si le problème persiste, veuillez fournir le nom exact de l’outil de compression et les logs d’erreurs."
+81,8.33,True,1,3,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.20,,Les fichiers reçus sur la plateforme d’échange sont téléchargés avec une extension incorrecte et ne s’ouvrent plus.,"En tant que TARS, assistant scientifique de l’Université de Corse, voici une solution pour ce problème :
+
+**Problème :** Fichiers téléchargés avec extension incorrecte et non ouverts.
+
+**Solution proposée :**
+
+1.  **Vérification de l’extension :** Examinez attentivement l’extension des fichiers téléchargés.  Est-elle correcte pour le type de fichier réel (ex : .pdf, .doc, .jpg) ?  Si l’extension est modifiée (ex : .txt), cela pourrait être la cause du problème.
+2.  **Recherche de l'extension correcte :** Déterminez l'extension correcte pour chaque fichier.  Si possible, contactez l'expéditeur pour confirmation.
+3.  **Renommage des fichiers :** Renommez les fichiers avec l'extension correcte.  Utilisez un nom de fichier clair et descriptif.
+4.  **Vérification du système de fichiers :** Assurez-vous que le système de fichiers de la plateforme d'échange ne limite pas les extensions de fichiers.  Contactez l'équipe informatique de l’Université pour vérifier cette possibilité.
+5.  **Test de l'ouverture :** Ouvrez les fichiers renommés pour vérifier si le problème est résolu.
+
+**Information manquante :** Il est crucial de connaître le *type réel* des fichiers (ex : image, document, etc.) afin de garantir que l'extension renommée est appropriée. Sans cette information, la solution est incomplète."
+82,10.05,True,1,3,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.19,,Le client de messagerie affiche un avertissement de boîte aux lettres presque pleine et empêche l’envoi de pièces jointes volumineuses.,"Objet : Solution - Boîte aux lettres presque pleine et blocage pièces jointes
+
+Bonjour,
+
+Voici une solution étape par étape pour résoudre le problème de votre boîte aux lettres presque pleine et le blocage des pièces jointes :
+
+1.  **Vérifiez l'espace disponible :** Accédez à vos paramètres de messagerie et consultez l'espace disponible dans votre boîte aux lettres. Notez la quantité d'espace restante.
+
+2.  **Supprimez les emails inutiles :** Supprimez les emails anciens, les conversations inutiles et les pièces jointes superflues.  Soyez particulièrement attentif aux spams.
+
+3.  **Videz le dossier ""Pièces jointes"" :**  Le dossier ""Pièces jointes"" accumule souvent des fichiers volumineux.  Videz-le entièrement.
+
+4.  **Nettoyez les dossiers ""Envoi"" et ""Corbeille"" :**  Les emails envoyés et supprimés occupent aussi de l'espace.  Videz ces dossiers.
+
+5.  **Libérez de l'espace sur votre disque dur :**  L'espace disque dur de votre ordinateur peut être limité.  Libérez de l'espace en supprimant des fichiers inutiles, en déplaçant des fichiers vers un disque externe ou en utilisant un logiciel de nettoyage de disque.
+
+6.  **Vérifiez les paramètres de messagerie :**  Certains clients de messagerie proposent des options pour réduire la taille des emails (compression des images, etc.).  Consultez les paramètres de votre client de messagerie.
+
+7.  **Si le problème persiste :**  Indiquez le type de client de messagerie que vous utilisez (ex: Outlook, Thunderbird, Gmail, etc.) et le système d'exploitation de votre ordinateur.  Cela permettra de vous fournir une assistance plus précise.
+
+Cordialement,
+
+TARS
+Assistant scientifique
+Université de Corse"
+83,19.17,False,3,7,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,2.08,,Le logiciel de cartographie se bloque au chargement des couches de données stockées sur un serveur distant.,"**Diagnostic et résolution du blocage au chargement de couches de données depuis un serveur distant.**
+
+Vérifiez que le logiciel de cartographie dispose des permissions nécessaires pour accéder au serveur distant et aux couches de données. Ensuite, assurez-vous que le serveur est opérationnel et accessible. Testez la connectivité réseau avec un ping. Si le problème persiste, indiquez le format des données, la taille des couches et le nom du serveur."
+84,12.82,True,2,5,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.15,,Les raccourcis du bureau ont disparu après la connexion avec le profil itinérant de l’utilisateur.,"Ticket reçu. Le problème est probablement lié à la configuration du profil itinérant, qui pourrait écraser les raccourcis personnalisés.
+
+1.  Vérifiez si le profil itinérant contient une option de réinitialisation des raccourcis.
+2.  Restaurer les raccourcis par défaut de l'environnement de travail, en fonction du système d'exploitation utilisé.
+3.  Vérifiez les variables d'environnement, car elles peuvent interférer avec les raccourcis.
+4.  Testez avec un nouveau profil itinérant sans modifications pour isoler le problème.
+5.  Si le problème persiste, contactez le support informatique pour une assistance technique.  La connaissance du système d'exploitation est nécessaire pour une résolution efficace."
+85,7.53,True,1,3,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.20,,L’application de gestion des tickets ne permet plus d’ajouter des commentaires et affiche une erreur de permission.,"Ticket reçu. Voici une solution proposée :
+
+**Sujet : Erreur de permission lors de l'ajout de commentaires dans l'application de gestion des tickets.**
+
+**Solution proposée :**
+
+1.  **Vérification des droits utilisateur :** Confirmer que l'utilisateur qui tente d'ajouter le commentaire possède les droits nécessaires pour modifier le ticket concerné.  *Information manquante : Identifier l'utilisateur concerné et son rôle.*
+2.  **Vérification des permissions du ticket :**  S'assurer que le ticket n'est pas marqué comme ""lecture seule"" ou similaire, ce qui pourrait restreindre les modifications. *Information manquante : Identifier le ticket concerné.*
+3.  **Vérification des logs du serveur :** Examiner les logs du serveur d'application pour identifier la cause précise de l'erreur de permission. *Information manquante : Indiquer le type de serveur et l'emplacement des logs.*
+4.  **Redémarrage du serveur :**  Un simple redémarrage peut parfois résoudre des problèmes temporaires de permissions.
+5.  **Test sur un autre compte :**  Tester l'ajout de commentaires avec un autre compte utilisateur ayant des droits similaires pour déterminer si le problème est spécifique à un utilisateur.
+
+Si le problème persiste après ces étapes, il faudra investiguer plus en profondeur les configurations de sécurité de l'application et du serveur."
+86,11.26,True,1,3,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.21,,Le système refuse l’installation d’une mise à jour cumulative et annule les changements à chaque redémarrage.,"En tant que TARS, assistant scientifique de l'Université de Corse, voici une solution structurée pour le problème de l'annulation des mises à jour :
+
+**Problème :** Mise à jour cumulative annulée et changements perdus à chaque redémarrage.
+
+**Solution :**
+
+1.  **Vérification des journaux système :**  Il est *impératif* de consulter les journaux système (logs) pour identifier le message d'erreur exact lors de l'annulation de la mise à jour. Sans ce message, la cause reste inconnue.  Localisez les logs pertinents (ex: syslog, logs d'installation du système d'exploitation).
+
+2.  **Vérification de la configuration du système :**
+    *   **Gestionnaire de paquets :**  Assurez-vous que le gestionnaire de paquets (ex: apt, yum, dnf) est correctement configuré pour appliquer automatiquement les mises à jour.
+    *   **Redémarrage automatique :** Vérifiez si un redémarrage automatique des services est activé et peut interférer avec le processus d'installation.
+
+3.  **Vérification des conflits de dépendances :**  Des dépendances manquantes ou incompatibles peuvent causer l'annulation des mises à jour.  Utilisez le gestionnaire de paquets pour vérifier et résoudre les conflits.
+
+4.  **Vérification de l'espace disque :** Un manque d'espace disque peut empêcher la sauvegarde des modifications avant l'annulation.  Vérifiez la capacité disponible.
+
+5.  **Nettoyage du cache du gestionnaire de paquets :**  Un cache corrompu peut causer des problèmes.  Utilisez la commande appropriée pour nettoyer le cache (ex: `apt clean` pour apt).
+
+6.  **Re-installation de la mise à jour :** Après avoir effectué les vérifications et nettoyages, réessayez l'installation de la mise à jour cumulative.
+
+**Information manquante :**  Le message d'erreur précis dans les journaux système est essentiel pour diagnostiquer la cause du problème. Sans celui-ci, la résolution est limitée."
+87,7.99,True,1,3,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.97,,"Le poste est très chaud et le ventilateur tourne en permanence, même lorsque seules des applications légères sont ouvertes.","Ticket reçu. Voici une solution possible :
+
+1.  **Vérifier la température ambiante :** Assurez-vous que la pièce est bien ventilée et que la température ambiante n'est pas excessivement élevée.
+2.  **Vérifier le ventilateur :**
+    *   Assurez-vous que les lames du ventilateur ne sont pas obstruées.
+    *   Vérifiez que le ventilateur n'est pas réglé sur une vitesse trop élevée.
+3.  **Vérifier le système de refroidissement du poste :**
+    *   **Informations manquantes :** Quel type de poste ? (Ordinateur portable, serveur, etc.)  Le type de poste est crucial pour identifier le système de refroidissement.
+    *   Si c'est un ordinateur portable, vérifiez le système de refroidissement interne (si accessible) : poussière, blocage des conduits d'air.
+4.  **Vérifier la consommation des applications :**  Utilisez le gestionnaire des tâches (Windows) ou le moniteur d'activité (macOS) pour identifier les applications qui consomment le plus de ressources et potentiellement de chaleur.
+5.  **Vérifier les paramètres du système d'exploitation :**  Assurez-vous que la fonction de gestion de l'alimentation est activée et configurée pour optimiser la consommation d'énergie.
+
+Si le problème persiste après ces étapes, veuillez fournir plus d'informations sur le type de poste."
+88,8.02,True,1,3,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.17,,La connexion au bureau à distance échoue avec un message indiquant que le nombre maximal de sessions est atteint.,"Ticket reçu. Voici une solution proposée :
+
+**Problème :** Échec de la connexion bureau à distance – Nombre maximal de sessions atteint.
+
+**Solution proposée :**
+
+1.  **Vérifier le nombre de sessions actives :**  Il est crucial de déterminer si le nombre maximal de sessions est réellement atteint.  Je n'ai pas d'accès direct à votre environnement, donc je ne peux pas le vérifier. Vous devez consulter les logs du serveur ou de l'application de bureau à distance pour identifier le nombre de sessions actives.
+
+2.  **Identifier les sessions inutiles :** Une fois le nombre maximal de sessions connu, fermez toutes les sessions de bureau à distance non essentielles.
+
+3.  **Redémarrer le serveur de bureau à distance :** Un redémarrage simple peut libérer des ressources et permettre la création de nouvelles sessions.
+
+4.  **Vérifier les limites de ressources du serveur :**  Le serveur peut avoir atteint ses limites de mémoire, de CPU ou de connexions.  Je n'ai pas les informations nécessaires pour diagnostiquer cela.  Contactez l'administrateur système pour une vérification.
+
+5.  **Si le problème persiste :**  Documentez précisément les étapes suivies et les messages d'erreur observés.  Cela facilitera le diagnostic par l'équipe informatique.
+ 
+**Information manquante :** Je ne connais pas la configuration spécifique du serveur de bureau à distance ni les outils de monitoring disponibles."
+89,8.96,True,1,3,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.17,,"Le lecteur PDF ne permet plus d’imprimer certains formulaires protégés, alors que les autres documents s’impriment normalement.","Ticket reçu. Voici une solution proposée :
+
+**Diagnostic et Solution : Imprimabilité des formulaires PDF protégés**
+
+1.  **Vérifier le type de protection du formulaire:** Assurez-vous que le formulaire est réellement protégé (par exemple, avec un mot de passe, une restriction d'impression).  Le problème ne sera résolu que si la protection est active.
+2.  **Identifier le logiciel PDF utilisé:**  Quel logiciel (Adobe Acrobat Pro, Foxit Reader, etc.) est utilisé pour ouvrir le formulaire ?  Le comportement peut varier selon le logiciel.
+3.  **Vérifier les paramètres d'impression du logiciel:** Dans le logiciel PDF, accédez aux paramètres d'impression.  Recherchez des options relatives à la sécurité, aux restrictions ou aux permissions.  Il pourrait y avoir une option pour désactiver la protection.
+4.  **Désactiver temporairement la protection (si possible):** Si la protection est active et que le logiciel le permet, désactivez-la temporairement pour tester l'impression. Si cela fonctionne, le problème est lié à la protection.
+5.  **Utiliser une version différente du logiciel PDF:** Essayez d'ouvrir le formulaire avec un autre logiciel PDF pour voir si le problème persiste.
+6.  **Rechercher des mises à jour du logiciel PDF:** Assurez-vous que le logiciel PDF est à jour.  Les mises à jour peuvent corriger des bugs liés à l'impression de formulaires protégés.
+
+**Information manquante :**  Il est nécessaire de connaître le logiciel PDF utilisé et le type exact de protection appliqué au formulaire pour affiner la solution.  Sans cette information, la démarche est générale."
+90,14.30,True,2,5,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.97,,Le logiciel de gestion des achats ne conserve pas les filtres appliqués et réaffiche systématiquement toutes les commandes.,"Ticket reçu. Voici une proposition de solution pour le problème de perte de filtres dans le logiciel de gestion des achats :
+
+**Solution proposée :**
+
+1.  **Vérifier la compatibilité du navigateur :** Assurez-vous que le navigateur web utilisé est compatible avec le logiciel. Certains navigateurs peuvent avoir des limitations ou des bugs affectant la conservation des filtres.
+
+2.  **Effacer le cache et les cookies du navigateur :** Des données corrompues dans le cache et les cookies peuvent causer des problèmes de persistance.
+
+3.  **Tester avec un autre navigateur :** Cela permettra de déterminer si le problème est spécifique à un navigateur.
+
+4.  **Contacter le support informatique de l’université :** Si le problème persiste, il est probable qu’il s’agisse d’un problème technique plus profond lié au logiciel. Fournir le lien vers le service informatique et reproduire le problème en détail.
+
+5.  **Vérifier la configuration du profil utilisateur :**  Assurez-vous que le profil utilisateur est correctement configuré."
+91,7.83,True,1,3,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.18,,"La recherche dans la messagerie ne retourne aucun résultat récent, même lorsque les mots-clés correspondent aux messages reçus.","Ticket reçu. Analyse du problème : recherche messagerie ne retourne pas les résultats récents malgré la correspondance des mots-clés.
+
+**Solution proposée :**
+
+1.  **Vérifier les paramètres de filtrage :** Accédez aux paramètres de recherche de la messagerie.  Assurez-vous qu'aucun filtre n'est appliqué qui exclut les messages récents (date, expéditeur, etc.).
+2.  **Vérifier l'historique de recherche :**  Certaines plateformes de messagerie conservent un historique des recherches.  Vérifiez si une recherche précédente a peut-être modifié les critères de recherche par défaut.
+3.  **Vider le cache du navigateur :** Un cache corrompu peut perturber les résultats de recherche. Effacez le cache et les cookies de votre navigateur.
+4.  **Redémarrer la session :** Déconnectez-vous et reconnectez-vous à la messagerie.
+5.  **Contacter le support informatique de l'Université de Corse :** Si les étapes précédentes n'ont pas résolu le problème, il est possible qu'il y ait un problème technique sous-jacent.  Fournissez-leur les étapes déjà effectuées.
+
+**Information manquante :**  Le type de messagerie utilisée (ex: Outlook, Gmail, etc.) et la version de la plateforme sont nécessaires pour des instructions plus précises."
+92,35.23,False,3,7,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.19,,Les fichiers synchronisés apparaissent avec une icône d’erreur et les changements effectués hors ligne ne sont pas envoyés.,"Bonjour,
+
+Voici une solution pour résoudre le problème des fichiers synchronisés avec une icône d'erreur et l'absence d'envoi des modifications hors ligne :
+
+1.  **Vérification de la connexion Internet :** Assurez-vous d'avoir une connexion Internet stable et active. Une connexion intermittente ou faible peut empêcher l'envoi des modifications hors ligne.
+
+2.  **Redémarrage du service de synchronisation :** Fermez complètement l'application et redémarrez-la. Cela permet de réinitialiser le service de synchronisation.
+
+3.  **Vérification des paramètres de synchronisation :**
+    *   **Fréquence de synchronisation :** Vérifiez que la fréquence de synchronisation est réglée sur une valeur appropriée (automatique ou manuelle).
+    *   **Synchronisation des dossiers :** Assurez-vous que les dossiers concernés sont bien inclus dans les paramètres de synchronisation.
+    *   **Synchronisation hors ligne :** Confirmez que la synchronisation hors ligne est activée (si applicable à l'application).
+
+4.  **Vérification de l'espace disque :** Un manque d'espace disque disponible peut empêcher la synchronisation. Libérez de l'espace si nécessaire.
+
+5.  **Vérification des conflits de fichiers :** Il est possible que des conflits de fichiers empêchent la synchronisation. L'application devrait proposer une méthode de résolution des conflits (fusion, sauvegarde, etc.).
+
+6.  **Mise à jour de l'application :** Assurez-vous que vous utilisez la dernière version de l'application. Les mises à jour corrigent souvent des bugs de synchronisation.
+
+7. **Vérification des restrictions de sécurité :** Certaines applications peuvent avoir des restrictions de sécurité qui empêchent la synchronisation. Veuillez indiquer quelle application est concernée pour que je puisse vérifier si des paramètres spécifiques sont nécessaires.
+
+Si le problème persiste, veuillez fournir les informations suivantes :
+
+*   Quel est le nom de l'application concernée ?
+*   Quel système d'exploitation utilisez-vous ?
+*   Pouvez-vous décrire précisément les circonstances dans lesquelles le problème se produit ?"
+93,9.72,True,1,3,pass,4.8,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 5, ""clarte"": 5}",[],,1.97,,L’application de visioconférence ne peut pas accéder au réseau depuis l’installation d’une nouvelle règle de pare-feu.,"Ticket reçu. Voici une proposition de solution :
+
+**Problème :** Application de visioconférence sans accès réseau après modification de la règle de pare-feu.
+
+**Solution proposée :**
+
+1.  **Identifier la visioconférence concernée :** Précisez quelle application de visioconférence rencontre ce problème (ex : Zoom, Teams, Google Meet...).
+2.  **Vérifier la règle de pare-feu modifiée :**  Analysez la nouvelle règle ajoutée.  
+    *   **Port :**  Le port utilisé par l'application de visioconférence est-il correctement spécifié (souvent 80, 443, 8801, etc.) ?
+    *   **Protocole :**  Le protocole est-il correct (TCP ou UDP) ?
+    *   **Source/Destination :** La règle est-elle correctement configurée pour autoriser le trafic *vers* l'extérieur (si l'application est le serveur) ou *depuis* l'ordinateur où l'application est installée (si l'application est le client) ?
+3.  **Vérifier les logs du pare-feu :** Consultez les logs du pare-feu pour identifier si la règle est bien appliquée et si elle bloque le trafic.
+4.  **Tester la connexion :** Utilisez un outil de test de connexion réseau (ping, traceroute) pour vérifier la connectivité de base.
+5.  **Restaurer la règle de pare-feu (si nécessaire) :** Si la règle est incorrecte, restaurez la configuration précédente.
+
+**Information manquante :**  La configuration exacte du pare-feu (type, version, logiciel) et les détails de la règle modifiée sont nécessaires pour un diagnostic précis.  Fournissez ces informations pour une assistance plus efficace."
+94,16.80,False,3,7,pass,4.6,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 5, ""clarte"": 4}",[],,1.16,,"Le poste affiche une date et une heure incorrectes, ce qui provoque des erreurs de connexion aux services sécurisés.","Ticket reçu. Pour résoudre les erreurs de connexion aux services sécurisés dues à une date et heure incorrectes, assurez-vous que l'heure et la date sont correctement configurées sur le poste en utilisant `timedatectl` (Linux) ou les paramètres système de Windows. Vérifiez que le poste est synchronisé avec un serveur de temps fiable via NTP (consultez `timedatectl status` sous Linux ou les paramètres de synchronisation de temps sous Windows). Examinez également les paramètres d'affichage de la date/heure (fuseau horaire, format). Redémarrez le poste et testez la connexion aux services sécurisés."
+95,13.62,True,2,5,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.20,,Le logiciel de gestion de contrats échoue lors de la génération du PDF final et laisse le dossier dans un état incomplet.,"Ticket reçu. Pour résoudre l'échec de la génération de PDF, procédez comme suit :
+
+1.  Analysez les logs du logiciel pour identifier le message d'erreur précis.
+2.  Vérifiez la compatibilité et la mise à jour du logiciel et des bibliothèques utilisées (Adobe Acrobat, etc.).
+3.  Testez avec un contrat simple pour isoler le problème.
+4.  Assurez-vous que l'utilisateur dispose des permissions nécessaires.
+5.  Redémarrez le logiciel et l'ordinateur.
+6.  Contactez le support technique du logiciel (coordonnées disponibles sur le site web de l'éditeur).
+7.  Documentez la solution pour faciliter les futures résolutions."
+96,10.14,True,1,3,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.96,,"Le système ne détecte pas la clé USB utilisée pour transférer des fichiers, bien qu’elle fonctionne sur un autre ordinateur.","Ticket reçu. Voici une proposition de solution :
+
+1.  **Vérification du matériel :** Assurez-vous que la clé USB est physiquement défectueuse. Testez-la sur un autre port USB de l'ordinateur concerné.
+2.  **Redémarrage de l'ordinateur :** Un redémarrage simple peut résoudre des problèmes de pilotes ou de reconnaissance temporaires.
+3.  **Vérification des pilotes USB :**
+    *   Ouvrez le ""Gestionnaire de périphériques"" (recherchez-le dans le menu Démarrer).
+    *   Développez la section ""Contrôleurs USB"".
+    *   Localisez votre clé USB (elle peut apparaître avec un nom générique).
+    *   Faites un clic droit dessus et sélectionnez ""Mettre à jour le pilote"". Choisissez ""Rechercher automatiquement les pilotes"".
+4.  **Vérification des autorisations :** Assurez-vous que l'utilisateur actuel dispose des permissions nécessaires pour accéder à la clé USB.
+5.  **Vérification du système de fichiers :** Lancez l'outil de vérification du disque (chkdsk) pour détecter et corriger les erreurs du système de fichiers.  (Ouvrez l'invite de commandes en tant qu'administrateur et tapez `chkdsk /f /r C:` - remplacez `C:` par la lettre du lecteur où se trouve la clé USB si nécessaire).
+
+Si aucune de ces étapes ne résout le problème, des informations supplémentaires sont nécessaires :
+
+*   Quel est le modèle de l'ordinateur ?
+*   Quel système d'exploitation est utilisé (Windows, macOS, Linux) ?
+*   Quel est le format de la clé USB (FAT32, exFAT, NTFS) ?
+*   Y a-t-il eu des modifications récentes du système (installation de logiciels, mises à jour) ?"
+97,8.01,True,1,3,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}",[],,1.20,,Le module de connexion à la base de données expire après quelques minutes d’inactivité et oblige à relancer l’application.,"Ticket reçu. Voici une solution proposée :
+
+**Problème :** Module de connexion à la base de données expire après inactivité.
+
+**Solution :**
+
+1.  **Identifier le type de base de données :**  Il est impératif de connaître le type de base de données utilisée (MySQL, PostgreSQL, etc.).  Sans cette information, les étapes suivantes seront inadaptées.
+
+2.  **Vérifier la configuration de la connexion :** Examiner le fichier de configuration de la connexion à la base de données (ex: `my.cnf` pour MySQL, `postgresql.conf` pour PostgreSQL).
+
+3.  **Rechercher les paramètres de délai d'inactivité :** Identifier les paramètres relatifs au délai d'inactivité de la connexion (ex: `wait_timeout` pour MySQL, `idle_in_transaction` pour PostgreSQL).
+
+4.  **Augmenter les délais d'inactivité :**  Augmenter ces délais à une valeur plus élevée, par exemple 30 minutes ou une heure, en fonction des besoins de l'application.  **Attention :**  Cela pourrait augmenter la charge du serveur.
+
+5.  **Tester la connexion :**  Relancer l'application et simuler une période d'inactivité pour vérifier si le problème persiste.
+
+6.  **Documenter les modifications :**  Enregistrer les changements effectués pour faciliter la maintenance future.
+
+**Information manquante :**  Le type de base de données est indispensable pour adapter les étapes."
+98,23.56,False,3,9,pass,5,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 5, ""faisabilite"": 5, ""clarte"": 5}",[],,1.17,,Les macros d’un classeur sont bloquées par les paramètres de sécurité et empêchent l’automatisation du rapport mensuel.,"Pour débloquer vos macros et automatiser votre rapport mensuel, effectuez les opérations suivantes :
+
+1.  Désactivez la protection du classeur via ""Fichier"" -> ""Informations"" -> ""Protéger le classeur"".
+2.  Activez l'onglet ""Développeur"" si nécessaire, via ""Fichier"" -> ""Options"" -> ""Personnaliser le ruban"" -> cochez ""Développeur"".  Dans la fenêtre ""Macros"", assurez-vous que la protection des macros est désactivée.
+3.  Utilisez des références d'objets (par exemple, ""Feuille1$"") au lieu de références directes (par exemple, ""Feuille1"").
+4.  Redémarrez Excel.
+
+Pour une assistance plus précise concernant les erreurs de macros, veuillez fournir les messages d'erreur exacts et la version d'Excel utilisée."
+99,15.13,True,2,5,pass,4.6,"{""pertinence"": 5, ""exactitude"": 5, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 5}",[],,1.95,,L’outil de gestion des mots de passe ne remplit plus automatiquement les identifiants sur les sites internes.,"Ticket reçu. Voici une solution proposée :
+
+**Diagnostic & Solution : Problème de remplissage automatique des identifiants**
+
+1.  Vérifiez le cache et les cookies de tous les navigateurs utilisés pour accéder aux sites internes.
+2.  Assurez-vous que l’extension de gestionnaire de mots de passe (ex : LastPass, Chrome Password Manager, etc.) est bien installée et activée sur les navigateurs concernés.
+3.  Confirmez que l’extension est configurée pour enregistrer et remplir automatiquement les identifiants sur les sites internes. Certains gestionnaires de mots de passe nécessitent une configuration spécifique par site.
+4.  Vérifiez les autorisations du site en fonction du gestionnaire de mots de passe utilisé.
+5.  Redémarrez le navigateur et l’ordinateur après chaque modification.
+
+Si le problème persiste, veuillez fournir :
+
+*   Le nom du gestionnaire de mots de passe utilisé.
+*   Le navigateur utilisé.
+*   Le système d’exploitation de l’ordinateur.
+*   Un message d’erreur précis (si disponible)."
+100,9.06,True,1,3,pass,4,"{""pertinence"": 4, ""exactitude"": 4, ""completude"": 4, ""faisabilite"": 4, ""clarte"": 4}","[""Manque d'information concernant le logiciel de supervision spécifique utilisé."", ""Manque d'information sur la méthode de surveillance des équipements (SNMP, Modbus, etc.)""]",,1.97,,Le logiciel de supervision affiche des alertes en double et ne met plus à jour l’état réel de plusieurs équipements.,"Ticket reçu. Voici une proposition de solution :
+
+**Diagnostic et Solution : Alertes doubles et mise à jour de l’état des équipements non fonctionnelle**
+
+1.  **Vérifier la source des alertes:** Identifier la source exacte des alertes dupliquées (logiciel de supervision, serveur de données, etc.).  *Manque d'information : Il est nécessaire de connaître le logiciel de supervision utilisé pour déterminer l'origine des alertes.*
+2.  **Analyser les logs du logiciel de supervision:** Examiner les logs pour rechercher des erreurs, des redémarrages ou des problèmes de connexion. *Manque d'information : Les logs du logiciel sont indispensables pour identifier la cause du problème.*
+3.  **Vérifier la synchronisation des données:** S'assurer que le logiciel de supervision est correctement synchronisé avec le serveur de données contenant l'état réel des équipements.  Tester la connexion réseau entre les deux.
+4.  **Contrôler les paramètres de configuration du logiciel:** Vérifier les paramètres de fréquence de surveillance et de seuils d'alerte.  Des configurations incorrectes peuvent entraîner des alertes redondantes.
+5.  **Redémarrer le logiciel de supervision et le serveur de données:** Une simple réinitialisation peut résoudre des problèmes temporaires.
+6.  **Tester la communication avec les équipements:** S'assurer que les équipements peuvent être contactés et que les données sont correctement récupérées. *Manque d'information : Il faut savoir comment les équipements sont surveillés (SNMP, Modbus, etc.)*
+
+Si le problème persiste après ces étapes, il faudra investiguer plus en profondeur et contacter le support technique du logiciel de supervision."

@@ -1,0 +1,3 @@
+python-dotenv
+qdrant-client
+requests
