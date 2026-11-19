@@ -8,3 +8,7 @@ __pycache__/
 venv/
 
 qdrant_storage/
+pipeline_glpi.sqlite3*
+pipeline_glpi.log*
+jeu_tests_preprocess.csv
+tickets_it_enrichis.csv
