@@ -56,7 +56,7 @@ def embed(text: str, url: str, model: str, retries: int = 3) -> list:
         try:
             r = requests.post(f"{url}/v1/embeddings",
                               json={"model": model, "input": text},
-                              timeout=(5, 60))
+                              timeout=(5, float(os.getenv("EMBED_TIMEOUT", "60"))))
             r.raise_for_status()
             return r.json()["data"][0]["embedding"]
         except (requests.RequestException, KeyError, IndexError, ValueError) as e:

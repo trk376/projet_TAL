@@ -1,0 +1,10 @@
+pandas
+numpy
+matplotlib
+seaborn
+pyyaml
+scikit-learn
+pytest
+requests
+qdrant-client
+python-dotenv

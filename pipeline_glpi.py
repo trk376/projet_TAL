@@ -1,20 +1,29 @@
 #!/usr/bin/env python3
-"""Pipeline de réponse automatique GLPI ; les écritures distantes exigent --live."""
+"""Pipeline de réponse automatique GLPI (chatbot) ; les écritures distantes exigent --live.
+
+Le dialogue lui-même (routage en branches, génération, clarification...) est dans
+chatbot.py ; ce module gère GLPI, la base locale (réservations, conversations, tours,
+file de validation) et la ligne de commande.
+"""
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import html
 from html.parser import HTMLParser
+import json
 import logging
 from logging.handlers import RotatingFileHandler
 import os
 import re
 import sqlite3
 import sys
+import threading
 import time
-from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Iterable
 
 import requests
@@ -43,7 +52,8 @@ GLPI_USER_TOKEN = os.getenv("GLPI_USER_TOKEN", os.getenv("ADMIN_TOKEN", ""))
 GLPI_USERNAME = os.getenv("GLPI_USERNAME", "")
 GLPI_PASSWORD = os.getenv("GLPI_PASSWORD", "")
 GLPI_AUTH_MODE = os.getenv("GLPI_AUTH_MODE", "auto").lower()
-GLPI_POLL_INTERVAL = float(os.getenv("GLPI_POLL_INTERVAL", "60"))
+# Les utilisateurs appellent le support après 10-15 s sans réponse : interroger souvent.
+GLPI_POLL_INTERVAL = float(os.getenv("GLPI_POLL_INTERVAL", "5"))
 GLPI_PAGE_SIZE = int(os.getenv("GLPI_PAGE_SIZE", "100"))
 GLPI_AUTO_PREFIX = os.getenv(
     "GLPI_AUTO_PREFIX", "[Réponse générée automatiquement]\n\n"
@@ -54,6 +64,10 @@ GLPI_PRIVATE_PREFIX = os.getenv(
 HTTP_TIMEOUT = float(os.getenv("HTTP_TIMEOUT", "15"))
 LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "180"))
 HTTP_RETRIES = max(1, int(os.getenv("HTTP_RETRIES", "3")))
+LLM_RETRIES = max(1, int(os.getenv("LLM_RETRIES", "2")))
+# Essais des appels de recherche (embedding, Qdrant, reranker) : une panne doit vite
+# basculer sur la génération plutôt que faire attendre l'utilisateur.
+RECHERCHE_RETRIES = max(1, int(os.getenv("RECHERCHE_RETRIES", "2")))
 RETRY_DELAY = float(os.getenv("RETRY_DELAY", "1.0"))
 COLLECTION = os.getenv("QDRANT_COLLECTION", "tickets_resolus")
 EMBED_URL = os.getenv(
@@ -61,23 +75,64 @@ EMBED_URL = os.getenv(
 ).removesuffix("/v1/embeddings").rstrip("/")
 EMBED_MODEL = os.getenv("EMBED_MODEL", "BAAI/bge-multilingual-gemma2")
 QDRANT_URL = os.getenv("QDRANT_URL", "http://localhost:6333").rstrip("/")
-LLM_URL = os.getenv(
-    "LLM_URL", ""
-)
+LLM_URL = os.getenv("LLM_URL", "")
 LLM_MODEL = os.getenv("LLM_MODEL", "google/gemma3-4b-it")
 LLM_BASE_URL = os.getenv(
     "LLM_BASE_URL", LLM_URL.removesuffix("/v1/chat/completions")
-).rstrip("/")
+).removesuffix("/v1/chat/completions").rstrip("/")
+GENERATION_LLM_URL = os.getenv("GENERATION_LLM_URL", "")
+GENERATION_LLM_BASE_URL = (
+    os.getenv("GENERATION_LLM_BASE_URL")
+    or GENERATION_LLM_URL.removesuffix("/v1/chat/completions")
+    or LLM_BASE_URL
+).removesuffix("/v1/chat/completions").rstrip("/")
+GENERATION_LLM_MODEL = os.getenv(
+    "GENERATION_LLM_MODEL", os.getenv("LLM_MODEL", "google/gemma-3-27b-it")
+)
+SMALL_LLM_URL = os.getenv("SMALL_LLM_URL", "")
+SMALL_LLM_BASE_URL = (
+    os.getenv("SMALL_LLM_BASE_URL")
+    or SMALL_LLM_URL.removesuffix("/v1/chat/completions")
+    or LLM_BASE_URL
+    or GENERATION_LLM_BASE_URL
+).removesuffix("/v1/chat/completions").rstrip("/")
+SMALL_LLM_URL = (
+    SMALL_LLM_URL
+    or (f"{SMALL_LLM_BASE_URL}/v1/chat/completions" if SMALL_LLM_BASE_URL else "")
+    or LLM_URL
+)
+SMALL_LLM_MODEL = os.getenv(
+    "SMALL_LLM_MODEL",
+    os.getenv("PREPROCESS_LLM_MODEL", os.getenv("LLM_MODEL", "google/gemma-3-4b-it")),
+)
 RERANK_URL = os.getenv("RERANK_URL", "")
 RERANK_MODEL = os.getenv("RERANK_MODEL", "BAAI/bge-reranker-v2-gemma")
+RERANK_TIMEOUT = float(os.getenv("RERANK_TIMEOUT", "15"))
 PREPROCESS_LLM_ENABLED = os.getenv("PREPROCESS_LLM_ENABLED", "1") == "1"
-MAX_ITER = int(os.getenv("LLM_MAX_ITER", "3"))
-SEUIL_HAUT = float(os.getenv("SEUIL_HAUT", "0.80"))
-SEUIL_RERANK = float(os.getenv("SEUIL_RERANK", "0.75"))
-VECTOR_CANDIDATES = 3
+# Nombre de voisins Qdrant transmis au reranker (les seuils de routage sont lus par chatbot.py).
+VECTOR_CANDIDATES = max(1, int(os.getenv("VECTOR_CANDIDATES", "3")))
+PIPELINE_WORKERS = max(1, int(os.getenv("PIPELINE_WORKERS", "2")))
+CONVERSATION_EXPIRATION_H = float(os.getenv("CONVERSATION_EXPIRATION_H", "72"))
+GLPI_CLORE_SI_RESOLU = os.getenv("GLPI_CLORE_SI_RESOLU", "0") == "1"
+# Message « en cours » publié dès la prise en charge, puis supprimé quand la réponse est postée :
+# l'API GLPI n'exécute ni script ni animation, c'est l'équivalent d'un indicateur de chargement.
+GLPI_INDICATEUR_ATTENTE = os.getenv("GLPI_INDICATEUR_ATTENTE", "1") == "1"
+GLPI_TEXTE_ATTENTE = os.getenv(
+    "GLPI_TEXTE_ATTENTE",
+    "⏳ L'assistant analyse votre demande, la réponse arrive dans quelques secondes…",
+)
 GLPI_NEW_STATUS = 1
+GLPI_STATUT_RESOLU = 5
 GLPI_STATUS_FIELD = 12
 LOG = logging.getLogger("pipeline_glpi")
+
+
+class TicketBloque(ValueError):
+    """Ticket refusé par le contrôle de sécurité du prétraitement (aucun appel LLM)."""
+
+
+class TexteVide(ValueError):
+    """Le prétraitement n'a laissé aucun texte exploitable."""
 
 
 def maintenant() -> str:
@@ -112,6 +167,44 @@ def creer_base(path: str = DB_PATH) -> None:
                 envoi_confirme INTEGER NOT NULL DEFAULT 0,
                 date_creation TEXT NOT NULL,
                 date_modification TEXT NOT NULL
+            )"""
+        )
+        colonnes = {row[1] for row in db.execute("PRAGMA table_info(reponses_en_attente)")}
+        for nom, definition in (("branche", "TEXT NOT NULL DEFAULT ''"),
+                                ("confirme_utilisateur", "INTEGER NOT NULL DEFAULT 0")):
+            if nom not in colonnes:
+                db.execute(f"ALTER TABLE reponses_en_attente ADD COLUMN {nom} {definition}")
+        db.execute(
+            """CREATE TABLE IF NOT EXISTS conversations (
+                ticket_id TEXT PRIMARY KEY,
+                etat TEXT NOT NULL,
+                etat_json TEXT NOT NULL DEFAULT '{}',
+                dernier_suivi_vu INTEGER NOT NULL DEFAULT 0,
+                suivis_bot TEXT NOT NULL DEFAULT '[]',
+                demandeur_id TEXT NOT NULL DEFAULT '',
+                raison TEXT NOT NULL DEFAULT '',
+                date_creation TEXT NOT NULL,
+                date_modification TEXT NOT NULL
+            )"""
+        )
+        db.execute(
+            """CREATE TABLE IF NOT EXISTS tours (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ticket_id TEXT NOT NULL,
+                tour INTEGER NOT NULL,
+                action TEXT NOT NULL,
+                branche TEXT NOT NULL,
+                intention TEXT NOT NULL DEFAULT '',
+                score REAL,
+                cosinus REAL,
+                rerank REAL,
+                sources TEXT NOT NULL DEFAULT '',
+                strategie TEXT NOT NULL DEFAULT '',
+                confiance INTEGER,
+                duree_s REAL NOT NULL,
+                appels_llm INTEGER NOT NULL DEFAULT 0,
+                details TEXT NOT NULL DEFAULT '{}',
+                date_creation TEXT NOT NULL
             )"""
         )
         db.execute(
@@ -367,6 +460,7 @@ class GLPIClient:
         self.session = requests.Session()
         self.session_token: str | None = None
         self.version = "inconnue"
+        self._bot_id: str | None = None
 
     def _headers(self) -> dict[str, str]:
         if not self.session_token:
@@ -478,9 +572,49 @@ class GLPIClient:
                 break
             offset += GLPI_PAGE_SIZE
 
-    def poster_suivi(self, ticket_id: str, content: str, prive: bool) -> None:
-        """Tente une seule fois le POST non idempotent pour éviter les suivis en double."""
-        def envoyer() -> None:
+    def lire_suivis(self, ticket_id: str) -> list[dict[str, Any]]:
+        """Suivis (ITILFollowup) du ticket, du plus ancien au plus récent."""
+        data = self._request_get(f"Ticket/{ticket_id}/ITILFollowup").json()
+        items = data if isinstance(data, list) else []
+        return sorted((i for i in items if isinstance(i, dict)), key=lambda i: int(i.get("id") or 0))
+
+    def identifiant_bot(self) -> str:
+        """Identifiant GLPI du compte du pipeline (auteur de ses suivis) ; '' si inconnu."""
+        if self._bot_id is None:
+            try:
+                data = self._request_get("getFullSession").json()
+                self._bot_id = str((data.get("session") or {}).get("glpiID") or "")
+            except Exception as exc:
+                LOG.warning("getFullSession indisponible (%s) : suivis du bot repérés par leur id",
+                            erreur_sure(exc))
+                self._bot_id = ""
+        return self._bot_id
+
+    def changer_statut(self, ticket_id: str, statut: int) -> None:
+        response = self.session.put(
+            f"{self.base_url}/Ticket/{ticket_id}", headers=self._headers(),
+            json={"input": {"id": int(ticket_id), "status": int(statut)}}, timeout=HTTP_TIMEOUT)
+        response.raise_for_status()
+
+    def supprimer_suivi(self, suivi_id: int) -> None:
+        """Purge un suivi sans notification. L'id passe dans le corps (et non l'URL) : c'est la
+        seule forme où l'API GLPI transmet `_disablenotif` à l'objet supprimé."""
+        response = self.session.delete(
+            f"{self.base_url}/ITILFollowup", headers=self._headers(),
+            json={"input": {"id": int(suivi_id), "_disablenotif": True}, "force_purge": True},
+            timeout=HTTP_TIMEOUT)
+        response.raise_for_status()
+
+    def poster_suivi(self, ticket_id: str, content: str, prive: bool,
+                     notifier: bool = True) -> int | None:
+        """Tente une seule fois le POST non idempotent pour éviter les suivis en double.
+
+        Retourne l'identifiant du suivi créé (pour reconnaître ensuite les messages du bot).
+        Le texte (sortie de LLM, potentiellement influencée par le ticket ou le web) est envoyé
+        en texte : <, > et & sont échappés pour qu'aucune balise ne soit interprétée par GLPI."""
+        content = html.escape(content, quote=False)
+
+        def envoyer() -> int | None:
             response = self.session.post(
                 f"{self.base_url}/ITILFollowup",
                 headers=self._headers(),
@@ -490,13 +624,19 @@ class GLPIClient:
                         "items_id": int(ticket_id),
                         "content": content,
                         "is_private": 1 if prive else 0,
+                        **({} if notifier else {"_disablenotif": True}),
                     }
                 },
                 timeout=HTTP_TIMEOUT,
             )
             response.raise_for_status()
+            try:
+                body = response.json()
+                return int(body.get("id")) if isinstance(body, dict) and body.get("id") else None
+            except ValueError:
+                return None
 
-        mesurer(
+        return mesurer(
             ticket_id,
             "glpi_suivi_prive" if prive else "glpi_suivi_public",
             envoyer,
@@ -515,7 +655,7 @@ def charger_qdrant() -> Any:
     return QdrantClient(url=QDRANT_URL, timeout=HTTP_TIMEOUT)
 
 
-def embed(text: str) -> list[float]:
+def embed(text: str, retries: int | None = None) -> list[float]:
     """Réutilise `ingestqdrant.embed` pour conserver le contrat d'embedding existant."""
     if not EMBED_URL:
         raise RuntimeError("EMBED_URL n'est pas configurée.")
@@ -523,7 +663,7 @@ def embed(text: str) -> list[float]:
         from ingestqdrant import embed as embed_existant
     except ImportError as exc:
         raise RuntimeError("Fonction embed existante dans ingestqdrant.py indisponible.") from exc
-    return embed_existant(text, EMBED_URL, EMBED_MODEL, retries=HTTP_RETRIES)
+    return embed_existant(text, EMBED_URL, EMBED_MODEL, retries=retries or HTTP_RETRIES)
 
 
 def filtre_resolu() -> Any:
@@ -545,6 +685,7 @@ def chercher_vecteurs(
     return retry(
         lambda: chercher_existante(client, COLLECTION, vecteur, k),
         "recherche Qdrant",
+        RECHERCHE_RETRIES,
     )
 
 
@@ -567,10 +708,10 @@ def reranker(
             RERANK_URL,
             json={
                 "model": RERANK_MODEL,
-                "query": query,
-                "documents": documents,
+                "pairs": [[query, document] for document in documents],
+                "top_n": len(documents),
             },
-            timeout=(HTTP_TIMEOUT, LLM_TIMEOUT),
+            timeout=(HTTP_TIMEOUT, RERANK_TIMEOUT),
         )
         response.raise_for_status()
         data = response.json()
@@ -603,52 +744,133 @@ def reranker(
             ranked.append((candidats[index], float(score)))
         return sorted(ranked, key=lambda pair: pair[1], reverse=True)
 
-    return retry(appeler, "API reranker")
+    return retry(appeler, "API reranker", RECHERCHE_RETRIES)
 
 
-def pretraiter(raw: str) -> str:
-    """Utilise pretraitement.preprocess et renvoie le texte final anonymisé."""
-    if PREPROCESS_LLM_ENABLED and not LLM_URL:
-        raise RuntimeError("LLM_URL doit être configurée dans .env pour le prétraitement.")
+def pretraiter_complet(raw: str) -> dict[str, Any]:
+    """Prétraitement (sécurité, anonymisation, clarté) normalisé pour chatbot.py.
+
+    Exige la confirmation de l'anonymisation par le petit LLM s'il est activé : sans elle,
+    le texte n'est envoyé ni au gros LLM ni à la mémoire."""
+    if PREPROCESS_LLM_ENABLED and not SMALL_LLM_URL:
+        raise RuntimeError("SMALL_LLM_URL doit être configurée dans .env pour le prétraitement.")
     try:
         import pretraitement
     except ImportError as exc:
         raise RuntimeError("Module existant pretraitement.py indisponible.") from exc
-    pretraitement.LLM_URL = LLM_URL
-    pretraitement.LLM_MODEL = os.getenv("PREPROCESS_LLM_MODEL", LLM_MODEL)
+    pretraitement.LLM_URL = SMALL_LLM_URL
+    pretraitement.LLM_MODEL = SMALL_LLM_MODEL
     pretraitement.LLM_TIMEOUT = LLM_TIMEOUT
+
     def lancer() -> dict[str, Any]:
         resultat = pretraitement.preprocess(raw, use_llm=PREPROCESS_LLM_ENABLED)
         if (PREPROCESS_LLM_ENABLED and not resultat.get("bloque")
+                and str(resultat.get("texte_final") or "").strip()
                 and not resultat.get("llm_anonymisation_ok")):
             raise RuntimeError("anonymisation par le LLM non confirmée")
         return resultat
 
     resultat = retry(lancer, "prétraitement LLM")
-    if resultat.get("bloque"):
-        raise ValueError("ticket bloqué par le contrôle de sécurité du prétraitement")
+    return {
+        "bloque": bool(resultat.get("bloque")),
+        "texte_final": str(resultat.get("texte_final") or "").strip(),
+        "texte_anonymise": str(resultat.get("texte_anonymise") or "").strip(),
+        "questions": [str(q) for q in resultat.get("questions_clarification") or []],
+        "clair": bool(resultat.get("clair", True)),
+        "reformulation_utilisee": bool(resultat.get("reformulation_utilisee")),
+        "niveau_securite": str((resultat.get("securite") or {}).get("niveau", "ok")),
+    }
+
+
+def _pretraitement_module():
+    import pretraitement
+
+    pretraitement.LLM_URL = SMALL_LLM_URL
+    pretraitement.LLM_MODEL = SMALL_LLM_MODEL
+    pretraitement.LLM_TIMEOUT = LLM_TIMEOUT
+    return pretraitement
+
+
+def pretraiter_rapide(raw: str) -> dict[str, Any]:
+    """PRETRAITEMENT_MODE=rapide : sécurité + masques déterministes (regex), aucun appel LLM.
+
+    Le triage (clair / questions) est fait par `trier_demande` en parallèle de la recherche ;
+    l'anonymisation LLM est faite après l'envoi de la réponse, sur le texte gardé pour la
+    validation et la mémoire. Les LLM internes voient donc un texte masqué par les seules regex ;
+    vers internet ne partent que des mots-clés, nettoyés par recherche_web.nettoyer_requete."""
+    resultat = _pretraitement_module().preprocess(raw, use_llm=False)
     texte = str(resultat.get("texte_final") or "").strip()
-    if not texte:
-        raise ValueError("prétraitement sans texte exploitable")
-    return texte
+    return {
+        "bloque": bool(resultat.get("bloque")), "texte_final": texte, "texte_anonymise": texte,
+        "questions": [], "clair": True, "reformulation_utilisee": False,
+        "niveau_securite": str((resultat.get("securite") or {}).get("niveau", "ok")),
+    }
 
 
-def generer(pb_nettoye: str) -> tuple[str, bool, int, list[Any]]:
-    """Réutilise la boucle existante et configure son endpoint/modèle à l'exécution."""
-    if not LLM_BASE_URL:
-        raise RuntimeError(
-            "LLM_BASE_URL ou LLM_URL doit être configurée dans .env pour la génération."
-        )
-    try:
-        import bench_boucle
-    except ImportError as exc:
-        raise RuntimeError("Module existant bench_boucle.py indisponible.") from exc
-    bench_boucle.BASE_URL = LLM_BASE_URL
-    bench_boucle.MODEL = LLM_MODEL
-    reponse, converge, nb_verifs, stats = bench_boucle.trouver_soluce(
-        pb_nettoye, MAX_ITER
+def trier_demande(texte: str) -> dict[str, Any]:
+    return retry(lambda: _pretraitement_module().trier(texte), "triage LLM")
+
+
+def anonymiser_texte(texte: str) -> str:
+    return _pretraitement_module().anonymiser_llm(texte)
+
+
+def pretraiter(raw: str) -> str:
+    """Texte final anonymisé ; TicketBloque / TexteVide sinon (interface historique)."""
+    resultat = pretraiter_complet(raw)
+    if resultat["bloque"]:
+        raise TicketBloque("ticket bloqué par le contrôle de sécurité du prétraitement")
+    if not resultat["texte_final"]:
+        raise TexteVide("prétraitement sans texte exploitable")
+    return resultat["texte_final"]
+
+
+def llm_role(system: str, user: str, *, role: str = "gros", temperature: float = 0.7,
+             max_tokens: int = 800, timeout: float | None = None) -> tuple[str, dict, float]:
+    """Appel au gros modèle (génération) ou au petit (contrôles) : (texte, usage, durée)."""
+    import bench_boucle
+
+    if role == "petit":
+        base, model = SMALL_LLM_BASE_URL or GENERATION_LLM_BASE_URL, SMALL_LLM_MODEL
+    else:
+        base, model = GENERATION_LLM_BASE_URL, GENERATION_LLM_MODEL
+    if not base:
+        raise RuntimeError("GENERATION_LLM_BASE_URL / SMALL_LLM_BASE_URL doivent être configurées.")
+    delai = min(float(timeout), LLM_TIMEOUT) if timeout else LLM_TIMEOUT
+    return bench_boucle.llm_call(system, user, temperature=temperature, max_tokens=max_tokens,
+                                 base_url=base, model=model, timeout=delai, retries=LLM_RETRIES)
+
+
+_QDRANT_CLIENT: Any = None
+_QDRANT_LOCK = threading.Lock()
+
+
+def qdrant_partage() -> Any:
+    """Client Qdrant réutilisé entre les tickets (évite une connexion par recherche)."""
+    global _QDRANT_CLIENT
+    with _QDRANT_LOCK:
+        if _QDRANT_CLIENT is None:
+            _QDRANT_CLIENT = charger_qdrant()
+        return _QDRANT_CLIENT
+
+
+def construire_assistant(cfg: Any = None) -> Any:
+    """Assistant de chatbot.py branché sur les services configurés dans .env."""
+    import chatbot
+    import recherche_web
+
+    recherche_ok = bool(QDRANT_URL and EMBED_URL)
+    services = chatbot.ServicesIA(
+        pretraiter=pretraiter_complet,
+        llm=llm_role,
+        embed=(lambda texte: embed(texte, RECHERCHE_RETRIES)) if recherche_ok else None,
+        chercher=(lambda vecteur, k: chercher_vecteurs(qdrant_partage(), vecteur, k)) if recherche_ok else None,
+        reranker=reranker if RERANK_URL else None,
+        web=recherche_web.RechercheWeb(),
+        pretraiter_rapide=pretraiter_rapide,
+        trier=trier_demande if SMALL_LLM_URL else None,
     )
-    return str(reponse), bool(converge), int(nb_verifs), stats
+    return chatbot.Assistant(services, cfg or chatbot.ConfigChatbot.depuis_env())
 
 
 def enregistrer_reponse(
@@ -660,17 +882,25 @@ def enregistrer_reponse(
     duree_s: float,
     tokens_generes: int,
     db_path: str,
+    branche: str = "",
 ) -> int:
+    """File de validation : une réponse par ticket ; dans une conversation, la dernière
+    réponse proposée remplace la précédente tant qu'elle n'a pas été validée ou refusée."""
     now = maintenant()
-    with sqlite3.connect(db_path) as db:
+    with sqlite3.connect(db_path, timeout=30) as db:
         db.execute(
             """INSERT INTO reponses_en_attente
                (ticket_id, pb_nettoye, reponse, score, nb_verifs, duree_s,
-                tokens_generes, date, statut, envoi_confirme, date_creation, date_modification)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'en_attente', 0, ?, ?)
-               ON CONFLICT(ticket_id) DO NOTHING""",
+                tokens_generes, date, statut, envoi_confirme, date_creation, date_modification, branche)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'en_attente', 0, ?, ?, ?)
+               ON CONFLICT(ticket_id) DO UPDATE SET
+                 pb_nettoye=excluded.pb_nettoye, reponse=excluded.reponse, score=excluded.score,
+                 nb_verifs=excluded.nb_verifs, duree_s=excluded.duree_s,
+                 tokens_generes=excluded.tokens_generes, date=excluded.date, envoi_confirme=0,
+                 branche=excluded.branche, date_modification=excluded.date_modification
+               WHERE reponses_en_attente.statut='en_attente'""",
             (ticket_id, pb_nettoye, reponse, score, nb_verifs, duree_s,
-             tokens_generes, now, now, now),
+             tokens_generes, now, now, now, branche),
         )
         row = db.execute(
             "SELECT id FROM reponses_en_attente WHERE ticket_id = ?", (ticket_id,)
@@ -705,6 +935,12 @@ def upsert_qdrant(
         from ingestqdrant import point_id
     except ImportError as exc:
         raise RuntimeError("Fonction point_id existante dans ingestqdrant.py indisponible.") from exc
+    if PREPROCESS_LLM_ENABLED and SMALL_LLM_URL:
+        # en prétraitement « rapide » le texte n'a été masqué que par les regex : passe LLM ici,
+        # hors du chemin de réponse (validation humaine), avant que la mémoire ne le conserve
+        ticket = retry(lambda: anonymiser_texte(ticket), "anonymisation LLM avant stockage")
+        # la réponse aussi : en mode rapide le gros LLM a vu le prénom et peut l'avoir repris
+        solution = retry(lambda: anonymiser_texte(solution), "anonymisation LLM de la solution avant stockage")
     client = charger_qdrant()
     vector = embed(ticket)
     point = PointStruct(
@@ -735,6 +971,221 @@ def extension_validation_glpi(ticket_id: str, decision: str) -> None:
     )
 
 
+# --------------------------------------------------------------------------- #
+# Conversations et tours
+# --------------------------------------------------------------------------- #
+def enregistrer_tour(ticket_id: str, numero: int, tour: Any, db_path: str) -> None:
+    """Route empruntée, scores et durées d'un tour (aucun texte de ticket ni de réponse)."""
+    routage = tour.routage or {}
+    with sqlite3.connect(db_path, timeout=30) as db:
+        db.execute(
+            """INSERT INTO tours (ticket_id, tour, action, branche, intention, score, cosinus, rerank,
+                   sources, strategie, confiance, duree_s, appels_llm, details, date_creation)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (ticket_id, numero, tour.action, tour.branche, tour.intention, routage.get("score"),
+             routage.get("cosinus_meilleur", routage.get("cosinus_top1")), routage.get("rerank_meilleur"),
+             "|".join(routage.get("sources", [])), (tour.generation or {}).get("strategie", ""),
+             None if tour.confiance is None else int(bool(tour.confiance)),
+             float(tour.durees.get("total", 0.0)), len(tour.appels_llm),
+             json.dumps(tour.resume(), ensure_ascii=False, default=str), maintenant()),
+        )
+
+
+def nombre_tours(ticket_id: str, db_path: str) -> int:
+    with sqlite3.connect(db_path, timeout=30) as db:
+        return int(db.execute("SELECT COUNT(*) FROM tours WHERE ticket_id=?", (ticket_id,)).fetchone()[0])
+
+
+def lire_conversation(ticket_id: str, db_path: str) -> dict[str, Any] | None:
+    with sqlite3.connect(db_path, timeout=30) as db:
+        row = db.execute(
+            """SELECT etat, etat_json, dernier_suivi_vu, suivis_bot, demandeur_id, date_modification
+               FROM conversations WHERE ticket_id=?""", (ticket_id,)).fetchone()
+    if row is None:
+        return None
+    return {"etat": row[0], "etat_json": row[1], "dernier_suivi_vu": int(row[2]),
+            "suivis_bot": set(json.loads(row[3] or "[]")), "demandeur_id": row[4],
+            "date_modification": row[5]}
+
+
+def sauver_conversation(ticket_id: str, etat_conv: str, etat: Any, db_path: str, *,
+                        suivis_bot: Iterable[int] = (), dernier_suivi_vu: int | None = None,
+                        demandeur_id: str | None = None, raison: str = "") -> None:
+    now = maintenant()
+    actuelle = lire_conversation(ticket_id, db_path)
+    ids = sorted(set(actuelle["suivis_bot"] if actuelle else set()) | {int(i) for i in suivis_bot if i})
+    vu = max([dernier_suivi_vu or 0, actuelle["dernier_suivi_vu"] if actuelle else 0] + ids)
+    with sqlite3.connect(db_path, timeout=30) as db:
+        db.execute(
+            """INSERT INTO conversations (ticket_id, etat, etat_json, dernier_suivi_vu, suivis_bot,
+                   demandeur_id, raison, date_creation, date_modification)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(ticket_id) DO UPDATE SET etat=excluded.etat, etat_json=excluded.etat_json,
+                   dernier_suivi_vu=excluded.dernier_suivi_vu, suivis_bot=excluded.suivis_bot,
+                   demandeur_id=CASE WHEN excluded.demandeur_id != '' THEN excluded.demandeur_id
+                                     ELSE conversations.demandeur_id END,
+                   raison=excluded.raison, date_modification=excluded.date_modification""",
+            (ticket_id, etat_conv, etat.to_json() if etat is not None else "{}", vu, json.dumps(ids),
+             demandeur_id or "", raison[:240], now, now),
+        )
+
+
+def changer_etat_conversation(ticket_id: str, etat_conv: str, raison: str, db_path: str) -> None:
+    with sqlite3.connect(db_path, timeout=30) as db:
+        db.execute("UPDATE conversations SET etat=?, raison=?, date_modification=? WHERE ticket_id=?",
+                   (etat_conv, raison[:240], maintenant(), ticket_id))
+
+
+def reserver_tour_conversation(ticket_id: str, vu_avant: int, vu_apres: int, db_path: str) -> bool:
+    """Réservation atomique d'un tour de conversation (au plus une réponse par message)."""
+    with sqlite3.connect(db_path, timeout=30) as db:
+        cur = db.execute(
+            """UPDATE conversations SET etat='en_cours', dernier_suivi_vu=?, date_modification=?
+               WHERE ticket_id=? AND etat='attente_utilisateur' AND dernier_suivi_vu=?""",
+            (vu_apres, maintenant(), ticket_id, vu_avant))
+        return cur.rowcount == 1
+
+
+def conversations_actives(db_path: str) -> list[str]:
+    """Conversations en attente d'une réponse de l'utilisateur ; expire les plus anciennes."""
+    limite = (datetime.now(timezone.utc) - timedelta(hours=CONVERSATION_EXPIRATION_H)).isoformat()
+    with sqlite3.connect(db_path, timeout=30) as db:
+        db.execute("""UPDATE conversations SET etat='abandonnee', raison='sans réponse de l''utilisateur',
+                      date_modification=? WHERE etat='attente_utilisateur' AND date_modification < ?""",
+                   (maintenant(), limite))
+        return [r[0] for r in db.execute(
+            "SELECT ticket_id FROM conversations WHERE etat='attente_utilisateur' ORDER BY date_modification")]
+
+
+def _afficher_tour(ticket_id: str, numero: int, tour: Any) -> None:
+    resume = {"ticket": ticket_id, "tour": numero, "action": tour.action, "branche": tour.branche,
+              "intention": tour.intention, "confiance": tour.confiance,
+              "score": (tour.routage or {}).get("score"), "duree_s": round(tour.durees.get("total", 0.0), 3),
+              "appels_llm": len(tour.appels_llm)}
+    print("[TOUR] " + json.dumps(resume, ensure_ascii=False), flush=True)
+
+
+def appliquer_tour(ticket_id: str, numero: int, tour: Any, etat: Any, live: bool,
+                   glpi: GLPIClient | None, db_path: str) -> str:
+    """Journalise le tour puis publie dans GLPI (live) ou affiche (dry-run)."""
+    enregistrer_tour(ticket_id, numero, tour, db_path)
+    for etape, duree in tour.durees.items():
+        if etape != "total":
+            journaliser(ticket_id, etape, duree, db_path=db_path)
+    for appel in tour.appels_llm:
+        journaliser(ticket_id, f"llm_{appel['etape']}", appel["duree_s"],
+                    raison=json.dumps({"role": appel["role"], "prompt": appel["prompt_tokens"],
+                                       "completion": appel["completion_tokens"]}, separators=(",", ":")),
+                    db_path=db_path)
+    for erreur in tour.erreurs:
+        etape = "recherche_fallback" if erreur.startswith("recherche_fallback") else "avertissement"
+        journaliser(ticket_id, etape, 0.0, "fallback", erreur, db_path)
+        LOG.warning("ticket=%s %s ; traitement poursuivi", ticket_id, erreur)
+    _afficher_tour(ticket_id, numero, tour)
+    LOG.info("ticket=%s tour=%s action=%s branche=%s durée=%.2fs", ticket_id, numero, tour.action,
+             tour.branche, tour.durees.get("total", 0.0))
+
+    if tour.action == "bloquer":
+        enregistrer_ticket(ticket_id, "bloque", "pretraitement",
+                           "TicketBloque: contrôle de sécurité du prétraitement", db_path)
+        if live:
+            sauver_conversation(ticket_id, "terminee", etat, db_path, raison="bloqué")
+        return "bloque"
+    if not live:
+        if tour.texte_public:
+            print(f"[DRY-RUN] Suivi public : {GLPI_AUTO_PREFIX}{tour.texte_public}")
+        if tour.note_privee:
+            print(f"[DRY-RUN] Note privée : {GLPI_PRIVATE_PREFIX}{tour.note_privee}")
+        journaliser(ticket_id, "envoi", 0.0, "dry_run", "aucun appel GLPI", db_path)
+        enregistrer_ticket(ticket_id, "simulation", tour.branche, db_path=db_path)
+        return tour.branche
+    if glpi is None:
+        raise RuntimeError("Client GLPI absent pour l'envoi live.")
+    ids: list[int] = []
+    if tour.a_valider and tour.reponse:
+        # Écrite AVANT l'envoi : un crash réseau reste bloqué (envoi incertain), jamais renvoyé.
+        enregistrer_reponse(ticket_id, tour.probleme, tour.reponse, (tour.routage or {}).get("score"),
+                            int((tour.generation or {}).get("nb_verifications", 0)),
+                            float(tour.durees.get("total", 0.0)),
+                            sum(int(a.get("completion_tokens", 0)) for a in tour.appels_llm), db_path,
+                            branche=tour.branche)
+    if tour.texte_public:
+        enregistrer_ticket(ticket_id, "envoi_incertain", f"suivi_public:{tour.branche}", db_path=db_path)
+        ids.append(mesurer(ticket_id, "envoi", lambda: glpi.poster_suivi(
+            ticket_id, GLPI_AUTO_PREFIX + tour.texte_public, prive=False), db_path) or 0)
+        if tour.a_valider and tour.reponse:
+            confirmer_envoi(ticket_id, db_path)
+    if tour.note_privee:
+        ids.append(mesurer(ticket_id, "envoi_prive", lambda: glpi.poster_suivi(
+            ticket_id, GLPI_PRIVATE_PREFIX + tour.note_privee, prive=True), db_path) or 0)
+    if tour.action == "clore":
+        marquer_confirmation_utilisateur(ticket_id, db_path)
+        if GLPI_CLORE_SI_RESOLU:
+            try:
+                glpi.changer_statut(ticket_id, GLPI_STATUT_RESOLU)
+            except Exception as exc:
+                LOG.warning("ticket=%s passage en résolu impossible (%s)", ticket_id, erreur_sure(exc))
+    if tour.action in {"repondre", "clarifier"} and not etat.termine:
+        etat_conv = "attente_utilisateur"
+    else:
+        etat_conv = {"escalader": "escalade", "clore": "resolue"}.get(tour.action, "terminee")
+    sauver_conversation(ticket_id, etat_conv, etat, db_path, suivis_bot=ids)
+    enregistrer_ticket(ticket_id, "traite", tour.branche, db_path=db_path)
+    if tour.a_valider and tour.reponse:
+        anonymiser_apres_reponse(ticket_id, tour.probleme, db_path)
+    return tour.branche
+
+
+@contextlib.contextmanager
+def indicateur_attente(ticket_id: str, glpi: GLPIClient | None, db_path: str):
+    """Affiche « l'assistant analyse… » dans le ticket le temps du traitement, puis l'efface.
+
+    Ni l'ajout ni la suppression n'envoient de notification (mail) : `_disablenotif`.
+    Best-effort : un échec d'affichage ou de suppression ne bloque jamais la réponse. Le message
+    porte le préfixe automatique, donc il n'est jamais relu comme un message de l'utilisateur."""
+    suivi_id = None
+    if glpi is not None and GLPI_INDICATEUR_ATTENTE:
+        try:
+            suivi_id = glpi.poster_suivi(ticket_id, GLPI_AUTO_PREFIX + GLPI_TEXTE_ATTENTE,
+                                        prive=False, notifier=False)
+        except Exception as exc:
+            LOG.warning("ticket=%s indicateur d'attente non affiché (%s)", ticket_id, erreur_sure(exc))
+    try:
+        yield suivi_id
+    finally:
+        if suivi_id:
+            try:
+                mesurer(ticket_id, "glpi_indicateur_suppression", lambda: glpi.supprimer_suivi(suivi_id), db_path)
+            except Exception as exc:
+                LOG.warning("ticket=%s indicateur d'attente non supprimé (%s)", ticket_id, erreur_sure(exc))
+
+
+def anonymiser_apres_reponse(ticket_id: str, texte: str, db_path: str) -> None:
+    """Prétraitement rapide : la demande n'a été masquée que par les regex pour répondre vite.
+    Une fois la réponse envoyée (hors du temps de réponse), passe LLM d'anonymisation sur le texte
+    gardé pour la validation. upsert_qdrant la refait de toute façon avant la mémoire."""
+    if os.getenv("PRETRAITEMENT_MODE", "complet") != "rapide" or not (PREPROCESS_LLM_ENABLED and SMALL_LLM_URL):
+        return
+    debut = time.perf_counter()
+    try:
+        propre = anonymiser_texte(texte)
+    except Exception as exc:
+        LOG.warning("ticket=%s anonymisation LLM après réponse impossible (%s) ; refaite à la validation",
+                    ticket_id, erreur_sure(exc))
+        return
+    with sqlite3.connect(db_path, timeout=30) as db:
+        db.execute("""UPDATE reponses_en_attente SET pb_nettoye=?, date_modification=?
+                      WHERE ticket_id=? AND statut='en_attente'""", (propre, maintenant(), ticket_id))
+    journaliser(ticket_id, "anonymisation_apres_reponse", time.perf_counter() - debut, db_path=db_path)
+
+
+def marquer_confirmation_utilisateur(ticket_id: str, db_path: str) -> None:
+    """L'utilisateur a dit que la solution marche : signal pour la validation humaine."""
+    with sqlite3.connect(db_path, timeout=30) as db:
+        db.execute("""UPDATE reponses_en_attente SET confirme_utilisateur=1, date_modification=?
+                      WHERE ticket_id=?""", (maintenant(), ticket_id))
+
+
 def _traiter(
     ticket: dict[str, Any],
     ticket_id: str,
@@ -742,152 +1193,29 @@ def _traiter(
     db_path: str = DB_PATH,
     glpi: GLPIClient | None = None,
     texte_local: bool = False,
+    assistant: Any = None,
 ) -> str:
-    """Traite un ticket. En live, réserve l'ID avant tout travail pour garantir l'at-most-once."""
+    """Premier message d'un ticket. En live, réserve l'ID avant tout travail (at-most-once)."""
     creer_base(db_path)
     if live and not reserver_ticket(ticket_id, db_path):
         LOG.info("ticket=%s ignoré (déjà réservé/traité)", ticket_id)
         return "deja_traite"
     if not live:
         enregistrer_ticket(ticket_id, "simulation", "demarrage", db_path=db_path)
-
     try:
         LOG.info("ticket=%s traitement début mode=%s", ticket_id, "live" if live else "dry-run")
-        raw = texte_ticket(ticket)
-        pb_nettoye = mesurer(ticket_id, "pretraitement",
-                             lambda: pretraiter(raw), db_path)
-        if texte_local:
-            LOG.info("ticket=%s texte local prétraité", ticket_id)
-
-        score_haut: float | None = None
-        candidats: list[tuple[Any, float]] = []
-        qdrant = None
-        if QDRANT_URL and EMBED_URL and RERANK_URL:
-            try:
-                qdrant = charger_qdrant()
-                query_vector = mesurer(
-                    ticket_id, "embedding", lambda: embed(pb_nettoye), db_path
-                )
-                vecteurs = mesurer(
-                    ticket_id,
-                    "recherche",
-                    lambda: chercher_vecteurs(qdrant, query_vector, VECTOR_CANDIDATES),
-                    db_path,
-                )
-                score_haut = float(vecteurs[0].score) if vecteurs else 0.0
-                LOG.info(
-                    "ticket=%s score_cosinus_max=%.4f seuil_haut=%.3f voisins=%s",
-                    ticket_id, score_haut, SEUIL_HAUT, len(vecteurs),
-                )
-                if score_haut >= SEUIL_HAUT and vecteurs:
-                    candidats = mesurer(
-                        ticket_id,
-                        "rerank",
-                        lambda: reranker(pb_nettoye, vecteurs),
-                        db_path,
-                    )
-                else:
-                    journaliser(ticket_id, "rerank", 0.0, "ignore",
-                                "score inférieur à SEUIL_HAUT ou aucun voisin", db_path)
-            except Exception as exc:
-                journaliser(
-                    ticket_id,
-                    "recherche_fallback",
-                    0.0,
-                    "fallback",
-                    erreur_sure(exc),
-                    db_path,
-                )
-                LOG.warning(
-                    "ticket=%s recherche/rerank indisponible (%s) ; repli sur génération",
-                    ticket_id, erreur_sure(exc),
-                )
-        else:
-            raison = "QDRANT_URL, EMBED_URL ou RERANK_URL absent"
-            journaliser(ticket_id, "embedding", 0.0, "ignore", raison, db_path)
-            journaliser(ticket_id, "recherche", 0.0, "ignore", raison, db_path)
-            journaliser(ticket_id, "rerank", 0.0, "ignore",
-                        raison, db_path)
-
-        meilleur = candidats[0] if candidats else None
-        if meilleur and meilleur[1] >= SEUIL_RERANK:
-            solution = str((meilleur[0].payload or {}).get("solution") or "").strip()
-            if solution:
-                LOG.info(
-                    "ticket=%s réutilisation Qdrant (cosinus=%.3f, rerank=%.3f)",
-                    ticket_id, score_haut or 0.0, meilleur[1],
-                )
-                if not live:
-                    print(f"[DRY-RUN] Suivi public réutilisé : {GLPI_AUTO_PREFIX}{solution}")
-                    journaliser(ticket_id, "envoi", 0.0, "dry_run",
-                                "aucun appel GLPI", db_path)
-                    enregistrer_ticket(ticket_id, "simulation", "reponse_reutilisee",
-                                       db_path=db_path)
-                    return "reutilise"
-                if glpi is None:
-                    raise RuntimeError("Client GLPI absent pour l'envoi live.")
-                enregistrer_ticket(ticket_id, "envoi_incertain", "suivi_public_tente",
-                                   db_path=db_path)
-                mesurer(ticket_id, "envoi", lambda: glpi.poster_suivi(
-                    ticket_id, GLPI_AUTO_PREFIX + solution, prive=False), db_path)
-                enregistrer_ticket(ticket_id, "reutilise_envoye", "suivi_public",
-                                   db_path=db_path)
-                return "reutilise_envoye"
-
-        # Génération et envoi différés : les cas réutilisés n'appellent jamais la boucle LLM.
-        reponse, converge, nb_verifs, stats = mesurer(
-            ticket_id, "generation", lambda: generer(pb_nettoye), db_path
-        )
-        if not converge:
+        assistant = assistant or construire_assistant()
+        with indicateur_attente(ticket_id, glpi if live else None, db_path):
+            tour, etat = assistant.premier_message(texte_ticket(ticket))
             if live:
-                if glpi is None:
-                    raise RuntimeError("Client GLPI absent pour le suivi privé.")
-                enregistrer_ticket(ticket_id, "non_converge", "suivi_prive_tente",
-                                   db_path=db_path)
-                mesurer(ticket_id, "envoi_prive", lambda: glpi.poster_suivi(
-                    ticket_id, GLPI_PRIVATE_PREFIX + reponse, prive=True), db_path)
-            else:
-                print(f"[DRY-RUN] Note privée au technicien : {GLPI_PRIVATE_PREFIX}{reponse}")
-                journaliser(ticket_id, "envoi_prive", 0.0, "dry_run",
-                            "aucun appel GLPI", db_path)
-                enregistrer_ticket(ticket_id, "simulation_non_converge",
-                                   "aucun_envoi_public", db_path=db_path)
-            return "non_converge"
-
-        if not live:
-            print(f"[DRY-RUN] Suivi public généré : {GLPI_AUTO_PREFIX}{reponse}")
-            journaliser(ticket_id, "envoi", 0.0, "dry_run",
-                        "aucun appel GLPI", db_path)
-            enregistrer_ticket(ticket_id, "simulation", "aucun_envoi_public",
-                               db_path=db_path)
-            return "dry_run"
-        if glpi is None:
-            raise RuntimeError("Client GLPI absent pour le suivi public.")
-
-        # Écrire la file avant l'appel GLPI : un crash réseau reste bloqué, jamais renvoyé.
-        pending_id = enregistrer_reponse(
-            ticket_id,
-            pb_nettoye,
-            reponse,
-            score_haut,
-            nb_verifs,
-            sum(float(getattr(stat, "duree_s", 0.0)) for stat in stats),
-            sum(int(getattr(stat, "completion_tokens", 0)) for stat in stats),
-            db_path,
-        )
-        enregistrer_ticket(ticket_id, "envoi_incertain", "suivi_public_tente",
-                           db_path=db_path)
-        mesurer(ticket_id, "envoi", lambda: glpi.poster_suivi(
-            ticket_id, GLPI_AUTO_PREFIX + reponse, prive=False), db_path)
-        confirmer_envoi(ticket_id, db_path)
-        enregistrer_ticket(ticket_id, "reponse_envoyee", "file_validation",
-                           db_path=db_path)
-        LOG.info("ticket=%s réponse générée envoyée, file_validation=%s",
-                 ticket_id, pending_id)
-        return "envoye"
+                sauver_conversation(ticket_id, "en_cours", etat, db_path,
+                                    demandeur_id=str(ticket.get("users_id_recipient") or ""))
+            return appliquer_tour(ticket_id, 1, tour, etat, live, glpi, db_path)
     except Exception as exc:
         raison = erreur_sure(exc)
         enregistrer_ticket(ticket_id, "echec_non_rejouable", "erreur", raison, db_path)
+        if live:
+            changer_etat_conversation(ticket_id, "echec", raison, db_path)
         LOG.error("ticket=%s échec (%s) ; réservation conservée, aucun renvoi automatique",
                   ticket_id, raison)
         return "erreur"
@@ -900,9 +1228,10 @@ def traiter(
     db_path: str = DB_PATH,
     glpi: GLPIClient | None = None,
     texte_local: bool = False,
+    assistant: Any = None,
 ) -> str:
     debut = time.perf_counter()
-    resultat = _traiter(ticket, ticket_id, live, db_path, glpi, texte_local)
+    resultat = _traiter(ticket, ticket_id, live, db_path, glpi, texte_local, assistant)
     duree = time.perf_counter() - debut
     journaliser(ticket_id, "traitement_total", duree, resultat, db_path=db_path)
     LOG.info("ticket=%s traitement terminé statut=%s durée=%.3fs",
@@ -910,47 +1239,126 @@ def traiter(
     return resultat
 
 
+def continuer_conversation(ticket_id: str, glpi: GLPIClient, db_path: str = DB_PATH,
+                           assistant: Any = None) -> str:
+    """Traite les nouveaux messages de l'utilisateur dans les suivis d'un ticket (live)."""
+    import chatbot
+
+    conv = lire_conversation(ticket_id, db_path)
+    if not conv or conv["etat"] != "attente_utilisateur":
+        return "aucune_conversation"
+    ticket = glpi.lire_ticket(ticket_id)
+    if int(ticket.get("status") or 0) >= GLPI_STATUT_RESOLU:
+        changer_etat_conversation(ticket_id, "terminee", "ticket résolu ou clos dans GLPI", db_path)
+        return "ticket_clos"
+    bot_id = glpi.identifiant_bot()
+    demandeur = conv["demandeur_id"] or str(ticket.get("users_id_recipient") or "")
+    nouveaux = [f for f in glpi.lire_suivis(ticket_id) if int(f.get("id") or 0) > conv["dernier_suivi_vu"]]
+    if not nouveaux:
+        return "rien_de_nouveau"
+    messages = []
+    for suivi in nouveaux:
+        auteur = str(suivi.get("users_id") or "")
+        contenu = nettoyer_html(suivi.get("content"))
+        du_bot = (int(suivi.get("id") or 0) in conv["suivis_bot"] or (bot_id and auteur == bot_id)
+                  or contenu.startswith((GLPI_AUTO_PREFIX.strip(), GLPI_PRIVATE_PREFIX.strip())))
+        if du_bot:
+            continue
+        if demandeur and auteur and auteur != demandeur:
+            changer_etat_conversation(ticket_id, "reprise_technicien",
+                                      "un autre intervenant a répondu dans le ticket", db_path)
+            LOG.info("ticket=%s : un technicien a pris la main, l'assistant se retire", ticket_id)
+            return "reprise_technicien"
+        if not int(suivi.get("is_private") or 0) and contenu:
+            messages.append(contenu)
+    vu = max(int(f.get("id") or 0) for f in nouveaux)
+    if not messages:
+        with sqlite3.connect(db_path, timeout=30) as db:
+            db.execute("UPDATE conversations SET dernier_suivi_vu=? WHERE ticket_id=? AND dernier_suivi_vu<?",
+                       (vu, ticket_id, vu))
+        return "rien_de_nouveau"
+    if not reserver_tour_conversation(ticket_id, conv["dernier_suivi_vu"], vu, db_path):
+        return "deja_en_cours"
+    numero = nombre_tours(ticket_id, db_path) + 1
+    debut = time.perf_counter()
+    try:
+        assistant = assistant or construire_assistant()
+        etat = chatbot.EtatConversation.from_json(conv["etat_json"])
+        with indicateur_attente(ticket_id, glpi, db_path):
+            tour, etat = assistant.message_suivant(etat, "\n\n".join(messages))
+            resultat = appliquer_tour(ticket_id, numero, tour, etat, True, glpi, db_path)
+    except Exception as exc:
+        resultat = "erreur"
+        changer_etat_conversation(ticket_id, "echec", erreur_sure(exc), db_path)
+        enregistrer_ticket(ticket_id, "echec_non_rejouable", f"tour_{numero}", erreur_sure(exc), db_path)
+        LOG.error("ticket=%s tour=%s échec (%s) ; aucun renvoi automatique", ticket_id, numero,
+                  erreur_sure(exc))
+    journaliser(ticket_id, f"traitement_tour_{numero}", time.perf_counter() - debut, resultat, db_path=db_path)
+    return resultat
+
+
 def traiter_une_fois(args: argparse.Namespace) -> int:
+    """Un ticket GLPI (premier message, ou suite de la conversation en live) ou un texte local."""
     creer_base(args.db)
     if args.texte is not None and args.live:
         LOG.error("--live n'est pas compatible avec --texte (aucun ticket GLPI cible).")
         return 2
-    client: GLPIClient | None = None
-    if args.ticket is not None:
-        client = GLPIClient(db_path=args.db)
+    if args.ticket is None:
+        ticket_id = "local:" + hashlib.sha256(args.texte.encode("utf-8")).hexdigest()[:16]
+        result = traiter({"name": "", "content": args.texte}, ticket_id, False, args.db, None,
+                         texte_local=True)
+        return 1 if result == "erreur" else 0
+    ticket_id = str(args.ticket)
+    client = GLPIClient(db_path=args.db)
+    try:
         try:
             client.ouvrir()
-            ticket = client.lire_ticket(str(args.ticket))
+            conv = lire_conversation(ticket_id, args.db) if args.live else None
+            if conv and conv["etat"] == "attente_utilisateur":
+                result = continuer_conversation(ticket_id, client, args.db)
+                return 1 if result == "erreur" else 0
+            ticket = client.lire_ticket(ticket_id)
         except Exception as exc:
-            LOG.error("Lecture GLPI ticket=%s impossible (%s)", args.ticket, erreur_sure(exc))
+            LOG.error("Lecture GLPI ticket=%s impossible (%s)", ticket_id, erreur_sure(exc))
+            return 1
+        result = traiter(ticket, ticket_id, args.live, args.db, client)
+        return 1 if result == "erreur" else 0
+    finally:
+        try:
+            client.fermer()
+        except Exception as close_exc:
+            LOG.warning("Fermeture de session GLPI en échec (%s)", erreur_sure(close_exc))
+
+
+def _executer_travail(travail: tuple[str, Any], live: bool, db_path: str, assistant: Any,
+                      client: GLPIClient | None) -> str:
+    """Un nouveau ticket ou une suite de conversation ; ouvre sa propre session si besoin."""
+    propre = client is None
+    if propre:
+        client = GLPIClient(db_path=db_path)
+        client.ouvrir()
+    try:
+        genre, objet = travail
+        if genre == "nouveau":
+            return traiter(objet, str(objet.get("id")), live, db_path, client, assistant=assistant)
+        return continuer_conversation(str(objet), client, db_path, assistant)
+    finally:
+        if propre:
             try:
                 client.fermer()
-            except Exception as close_exc:
-                LOG.warning("Fermeture de session GLPI en échec (%s)",
-                            erreur_sure(close_exc))
-            return 1
-    else:
-        ticket = {"name": "Essai local", "content": args.texte}
-    result = traiter(
-        ticket,
-        str(args.ticket) if args.ticket is not None else "local:" + hashlib.sha256(
-            args.texte.encode("utf-8")
-        ).hexdigest()[:16],
-        args.live,
-        args.db,
-        client,
-        texte_local=args.texte is not None,
-    )
-    if client:
-        client.fermer()
-    return 1 if result == "erreur" else 0
+            except Exception as exc:
+                LOG.warning("Fermeture de session GLPI en échec (%s)", erreur_sure(exc))
 
 
 def boucle_polling(args: argparse.Namespace) -> int:
     creer_base(args.db)
-    LOG.info("Polling GLPI toutes les %ss (mode=%s)", GLPI_POLL_INTERVAL,
-             "live" if args.live else "dry-run")
+    workers = max(1, int(getattr(args, "workers", None) or PIPELINE_WORKERS))
+    LOG.info("Polling GLPI toutes les %ss (mode=%s, %s worker(s))", GLPI_POLL_INTERVAL,
+             "live" if args.live else "dry-run", workers)
+    assistant = construire_assistant()
+    executor = ThreadPoolExecutor(max_workers=workers) if workers > 1 else None
     while True:
+        debut_cycle = time.perf_counter()
         client = None
         try:
             client = GLPIClient(db_path=args.db)
@@ -963,7 +1371,7 @@ def boucle_polling(args: argparse.Namespace) -> int:
                 lambda: list(client.nouveaux_tickets()),
                 args.db,
             )
-            LOG.info("polling tickets_nouveaux=%s", len(tickets))
+            travaux: list[tuple[str, Any]] = []
             for ticket in tickets:
                 ticket_id = str(ticket.get("id", ""))
                 if not ticket_id:
@@ -972,7 +1380,23 @@ def boucle_polling(args: argparse.Namespace) -> int:
                 if (ticket_deja_enregistre(ticket_id, args.db)
                         or (not args.live and ticket_deja_journalise(ticket_id, args.db))):
                     continue
-                traiter(ticket, ticket_id, args.live, args.db, client)
+                travaux.append(("nouveau", ticket))
+            if args.live:
+                travaux += [("suite", tid) for tid in conversations_actives(args.db)]
+            if travaux:
+                LOG.info("polling : %s travail(aux) (%s nouveau(x) ticket(s))", len(travaux),
+                         sum(1 for g, _ in travaux if g == "nouveau"))
+            if executor is None:
+                for travail in travaux:
+                    _executer_travail(travail, args.live, args.db, assistant, client)
+            else:
+                futures = [executor.submit(_executer_travail, t, args.live, args.db, assistant, None)
+                           for t in travaux]
+                for future in futures:
+                    try:
+                        future.result()
+                    except Exception as exc:
+                        LOG.error("Travail de polling en échec (%s)", erreur_sure(exc))
         except Exception as exc:
             LOG.error("Cycle de polling GLPI en échec (%s)", erreur_sure(exc))
         finally:
@@ -981,24 +1405,66 @@ def boucle_polling(args: argparse.Namespace) -> int:
                     client.fermer()
                 except Exception as exc:
                     LOG.warning("Fermeture de session GLPI en échec (%s)", erreur_sure(exc))
-        time.sleep(GLPI_POLL_INTERVAL)
+        time.sleep(max(0.0, GLPI_POLL_INTERVAL - (time.perf_counter() - debut_cycle)))
+
+
+def chat_local(args: argparse.Namespace) -> int:
+    """Conversation dans le terminal (aucun appel GLPI) ; --message répétable pour un script."""
+    creer_base(args.db)
+    assistant = construire_assistant()
+    ticket_id = "chat:" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
+    scriptes = list(args.message or [])
+
+    def messages() -> Iterable[str]:
+        if scriptes:
+            yield from scriptes
+            return
+        print("Assistant de support (ligne vide ou Ctrl-D pour quitter).")
+        while True:
+            try:
+                ligne = input("\nvous> ").strip()
+            except EOFError:
+                return
+            if not ligne:
+                return
+            yield ligne
+
+    etat = None
+    for numero, message in enumerate(messages(), start=1):
+        if etat is None:
+            tour, etat = assistant.premier_message(message)
+        else:
+            tour, etat = assistant.message_suivant(etat, message)
+        enregistrer_tour(ticket_id, numero, tour, args.db)
+        _afficher_tour(ticket_id, numero, tour)
+        print(f"\n[assistant · {tour.branche} · {tour.durees.get('total', 0.0):.1f} s]\n"
+              f"{tour.texte_public or '(aucune réponse publique)'}")
+        if tour.note_privee:
+            print(f"\n[note privée au technicien]\n{tour.note_privee}")
+        if etat.termine:
+            print("\n[conversation terminée]")
+            break
+    return 0
 
 
 def afficher_attente(db_path: str) -> None:
     creer_base(db_path)
     with sqlite3.connect(db_path) as db:
         rows = db.execute(
-            """SELECT id, ticket_id, score, statut, envoi_confirme, date_creation
-               FROM reponses_en_attente WHERE statut='en_attente' ORDER BY id"""
+            """SELECT id, ticket_id, score, statut, envoi_confirme, date_creation, branche,
+                      confirme_utilisateur
+               FROM reponses_en_attente WHERE statut='en_attente'
+               ORDER BY confirme_utilisateur DESC, id"""
         ).fetchall()
     if not rows:
         print("Aucune réponse en attente.")
         return
-    print("id | ticket | score | statut | envoi GLPI | date")
+    print("id | ticket | branche | score | utilisateur | envoi GLPI | date")
     for row in rows:
         confirmation = "confirmé" if row[4] else "incertain/non confirmé"
         score = "-" if row[2] is None else f"{row[2]:.3f}"
-        print(f"{row[0]} | {row[1]} | {score} | {row[3]} | {confirmation} | {row[5]}")
+        retour = "a confirmé que ça marche" if row[7] else "-"
+        print(f"{row[0]} | {row[1]} | {row[6] or '-'} | {score} | {retour} | {confirmation} | {row[5]}")
 
 
 def afficher_historique(ticket_id: str, db_path: str) -> None:
@@ -1014,11 +1480,23 @@ def afficher_historique(ticket_id: str, db_path: str) -> None:
                FROM journal_etapes WHERE ticket_id=? ORDER BY id""",
             (ticket_id,),
         ).fetchall()
+        tours = db.execute(
+            """SELECT tour, action, branche, intention, score, duree_s, appels_llm
+               FROM tours WHERE ticket_id=? ORDER BY id""", (ticket_id,)).fetchall()
+        conversation = db.execute(
+            "SELECT etat, raison FROM conversations WHERE ticket_id=?", (ticket_id,)).fetchone()
     if statut:
         print(f"Ticket {ticket_id}: statut={statut[0]}, dernière étape={statut[1]}, "
               f"modifié={statut[2]}")
     else:
         print(f"Aucun ticket {ticket_id} dans cette base.")
+    if conversation:
+        print(f"Conversation : {conversation[0]}" + (f" ({conversation[1]})" if conversation[1] else ""))
+    if tours:
+        print("tour | action | branche | intention | score | durée (s) | appels LLM")
+        for t in tours:
+            score = "-" if t[4] is None else f"{t[4]:.3f}"
+            print(f"{t[0]} | {t[1]} | {t[2]} | {t[3] or '-'} | {score} | {t[5]:.2f} | {t[6]}")
     if not etapes:
         print("Aucune étape journalisée.")
         return
@@ -1117,6 +1595,12 @@ def construire_parser() -> argparse.ArgumentParser:
     run = sub.add_parser("run", help="polling périodique des nouveaux tickets GLPI")
     run.add_argument("--live", action="store_true", help="autorise les suivis GLPI")
     run.add_argument("--db", default=DB_PATH)
+    run.add_argument("--workers", type=int, default=None,
+                     help=f"tickets traités en parallèle (défaut PIPELINE_WORKERS={PIPELINE_WORKERS})")
+    chat = sub.add_parser("chat", help="conversation locale avec l'assistant, sans GLPI")
+    chat.add_argument("--message", action="append",
+                      help="message de l'utilisateur (répétable) ; sans option : mode interactif")
+    chat.add_argument("--db", default=DB_PATH)
     once = sub.add_parser("once", help="traite un ticket GLPI ou un texte local")
     source = once.add_mutually_exclusive_group(required=True)
     source.add_argument("--ticket")
@@ -1165,16 +1649,22 @@ def main(argv: list[str] | None = None) -> int:
             ))
             LOG.addHandler(file_handler)
     args = construire_parser().parse_args(argv)
+    if os.getenv("SEUIL_RERANK"):
+        LOG.warning("SEUIL_RERANK n'est plus utilisé : le routage emploie SEUIL_DIRECT, SEUIL_ADAPTATION "
+                    "et la calibration RERANK_CALIB_A/B (voir le banc de test 03_routing).")
     LOG.info(
         "configuration GLPI=%s Qdrant=%s collection=%s embeddings=%s modèle_embedding=%s "
-        "LLM=%s modèle_LLM=%s reranker=%s modèle_reranker=%s",
+        "LLM génération=%s modèle_génération=%s petit_LLM=%s modèle_petit_LLM=%s "
+        "reranker=%s modèle_reranker=%s",
         GLPI_URL,
         QDRANT_URL,
         COLLECTION,
         EMBED_URL,
         EMBED_MODEL,
-        LLM_BASE_URL,
-        LLM_MODEL,
+        GENERATION_LLM_BASE_URL,
+        GENERATION_LLM_MODEL,
+        SMALL_LLM_BASE_URL,
+        SMALL_LLM_MODEL,
         RERANK_URL,
         RERANK_MODEL,
     )
@@ -1182,6 +1672,8 @@ def main(argv: list[str] | None = None) -> int:
         return boucle_polling(args)
     if args.commande == "once":
         return traiter_une_fois(args)
+    if args.commande == "chat":
+        return chat_local(args)
     if args.commande == "en-attente":
         afficher_attente(args.db)
         return 0

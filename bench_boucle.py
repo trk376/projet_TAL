@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Benchmark de la boucle  génération -> création des vérifs -> vérification -> correction
-avec uniquement le "petit" modèle (gemma3-4b-it sur un serveur TGI/OpenAI-compatible).
+Benchmark de la boucle génération -> création des vérifs -> vérification -> correction.
+Le grand modèle génère/corrige ; le petit crée les critères et vérifie les réponses.
 
 Usage :
     python bench_boucle.py --demo                         # 3 tickets bidons, pour tester la plomberie
@@ -34,12 +34,34 @@ load_environment()
 # --------------------------------------------------------------------------- #
 # Configuration
 # --------------------------------------------------------------------------- #
-BASE_URL = os.getenv("LLM_BASE_URL", "").rstrip("/")
-MODEL = "google/gemma3-4b-it"
+GENERATION_URL = os.getenv("GENERATION_LLM_URL", "")
+BASE_URL = (
+    os.getenv("GENERATION_LLM_BASE_URL")
+    or GENERATION_URL.removesuffix("/v1/chat/completions")
+    or os.getenv("LLM_BASE_URL", "")
+).removesuffix("/v1/chat/completions").rstrip("/")
+MODEL = os.getenv(
+    "GENERATION_LLM_MODEL",
+    os.getenv("LLM_MODEL", "google/gemma-3-27b-it"),
+)
+SMALL_URL = os.getenv("SMALL_LLM_URL", os.getenv("LLM_URL", ""))
+SMALL_BASE_URL = (
+    os.getenv("SMALL_LLM_BASE_URL")
+    or SMALL_URL.removesuffix("/v1/chat/completions")
+    or os.getenv("LLM_BASE_URL", "")
+    or BASE_URL
+).removesuffix("/v1/chat/completions").rstrip("/")
+SMALL_MODEL = os.getenv(
+    "SMALL_LLM_MODEL",
+    os.getenv(
+        "PREPROCESS_LLM_MODEL",
+        os.getenv("LLM_MODEL", "google/gemma-3-4b-it"),
+    ),
+)
 MAX_ITER = 3                            # garde-fou : nb max de corrections
 CONNECT_TIMEOUT = 5
-READ_TIMEOUT = 180
-HTTP_RETRIES = 3                        # retries réseau (le VPN coupe parfois)
+READ_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "180"))
+HTTP_RETRIES = max(1, int(os.getenv("HTTP_RETRIES", "3")))  # retries réseau (le VPN coupe parfois)
 
 # --------------------------------------------------------------------------- #
 # Prompts système de chaque étape (à adapter à votre contexte)
@@ -143,11 +165,16 @@ def _get_session():
 
 
 def llm_call(system: str, user: str, *, temperature=0.7, max_tokens=800,
-             base_url=None, model=None):
-    """Appelle /v1/chat/completions. Retourne (texte, usage_dict, duree_s)."""
+             base_url=None, model=None, timeout=None, retries=None):
+    """Appelle /v1/chat/completions. Retourne (texte, usage_dict, duree_s).
+
+    `timeout` (s) borne la lecture de la réponse et `retries` le nombre d'essais : le
+    chatbot s'en sert pour respecter son budget de temps de réponse."""
     endpoint = (base_url or BASE_URL).rstrip("/")
     if not endpoint:
-        raise RuntimeError("Configurez LLM_BASE_URL dans .env ou passez base_url.")
+        raise RuntimeError(
+            "Configurez GENERATION_LLM_BASE_URL dans .env ou passez base_url."
+        )
     url = f"{endpoint}/v1/chat/completions"
     payload = {
         "model": model or MODEL,
@@ -162,10 +189,12 @@ def llm_call(system: str, user: str, *, temperature=0.7, max_tokens=800,
     }
     last_err = None
     t0 = time.perf_counter()
-    for attempt in range(1, HTTP_RETRIES + 1):
+    attempts = max(1, int(retries if retries is not None else HTTP_RETRIES))
+    for attempt in range(1, attempts + 1):
         try:
             r = _get_session().post(
-                url, json=payload, timeout=(CONNECT_TIMEOUT, READ_TIMEOUT)
+                url, json=payload,
+                timeout=(CONNECT_TIMEOUT, float(timeout) if timeout else READ_TIMEOUT),
             )
             r.raise_for_status()
             data = r.json()
@@ -174,8 +203,9 @@ def llm_call(system: str, user: str, *, temperature=0.7, max_tokens=800,
             return text, usage, time.perf_counter() - t0
         except (requests.RequestException, KeyError, ValueError) as e:
             last_err = e
-            time.sleep(1.5 * attempt)
-    raise RuntimeError(f"Échec appel LLM après {HTTP_RETRIES} essais : {last_err}")
+            if attempt < attempts:
+                time.sleep(1.5 * attempt)
+    raise RuntimeError(f"Échec appel LLM après {attempts} essais : {last_err}")
 
 
 def extract_json(text: str):
@@ -209,11 +239,19 @@ def creer_verifs(pb_nettoye: str, stats: list):
     """Étape 'dmd au petit les points à check (pb)'. Retourne une liste de points."""
     user = f"Problème :\n{pb_nettoye}\n\nListe les points à vérifier."
     for _ in range(2):  # 1 retry si le JSON est invalide
-        txt, usage, d = llm_call(SYSTEM_CREATION_VERIFS, user, temperature=0.2, max_tokens=400)
+        txt, usage, d = llm_call(
+            SYSTEM_CREATION_VERIFS,
+            user,
+            temperature=0.2,
+            max_tokens=400,
+            base_url=SMALL_BASE_URL,
+            model=SMALL_MODEL,
+        )
         stats.append(CallStat("verifs", 0, d, usage.get("prompt_tokens", 0),
                               usage.get("completion_tokens", 0)))
         obj = extract_json(txt)
-        if obj and isinstance(obj.get("points"), list) and obj["points"]:
+        # Le petit modèle renvoie parfois une liste JSON nue : ne pas appeler .get dessus.
+        if isinstance(obj, dict) and isinstance(obj.get("points"), list) and obj["points"]:
             return [str(p) for p in obj["points"]]
     # Repli : points génériques pour ne pas bloquer la boucle
     return [
@@ -235,7 +273,12 @@ def verifier(pb_nettoye: str, reponse: str, points: list, iteration: int, stats:
     max_tokens = 8 + 6 * len(points)
     for _ in range(2):
         txt, usage, d = llm_call(
-            SYSTEM_VERIFICATION, user, temperature=0.1, max_tokens=max_tokens
+            SYSTEM_VERIFICATION,
+            user,
+            temperature=0.1,
+            max_tokens=max_tokens,
+            base_url=SMALL_BASE_URL,
+            model=SMALL_MODEL,
         )
         stats.append(CallStat("verification", iteration, d, usage.get("prompt_tokens", 0),
                               usage.get("completion_tokens", 0)))
@@ -265,7 +308,8 @@ def verifier(pb_nettoye: str, reponse: str, points: list, iteration: int, stats:
     ]
 
 
-def corriger(pb_nettoye: str, reponse: str, resultats: list, iteration: int, stats: list):
+def corriger(pb_nettoye: str, reponse: str, resultats: list, iteration: int, stats: list,
+             temperature: float = 0.5):
     """Met à jour la réponse en fonction des points KO."""
     ko = [r for r in resultats if not r.get("ok")]
     defauts = "\n".join(f"- Échec à corriger : {r.get('point')}" for r in ko)
@@ -275,23 +319,41 @@ def corriger(pb_nettoye: str, reponse: str, resultats: list, iteration: int, sta
         f"Critères essentiels échoués (corrige chacun explicitement) :\n{defauts}\n\n"
         "Donne la réponse corrigée."
     )
-    txt, usage, d = llm_call(SYSTEM_CORRECTION, user, temperature=0.5, max_tokens=800)
+    txt, usage, d = llm_call(
+        SYSTEM_CORRECTION,
+        user,
+        temperature=temperature,
+        max_tokens=800,
+        base_url=BASE_URL,
+        model=MODEL,
+    )
     stats.append(CallStat("correction", iteration, d, usage.get("prompt_tokens", 0),
                           usage.get("completion_tokens", 0)))
     return txt
 
 
-def evaluer_qualite(pb_nettoye: str, reponse: str, *, model=None, base_url=None):
+def evaluer_qualite(
+    pb_nettoye: str,
+    reponse: str,
+    *,
+    model=None,
+    base_url=None,
+    llm_callable=None,
+):
     """Évalue une réponse après coup; son temps n'est pas inclus dans le benchmark."""
     user = (
         f"Demande de l'utilisateur :\n{pb_nettoye}\n\n"
         f"Réponse finale à évaluer :\n{reponse}"
     )
-    txt, usage, duree = llm_call(
+    max_tokens = int(os.getenv("JUGE_MAX_TOKENS", "600"))
+    if max_tokens < 1:
+        raise ValueError("JUGE_MAX_TOKENS doit être un entier positif.")
+    call = llm_callable or llm_call
+    txt, usage, duree = call(
         SYSTEM_QUALITY_EVALUATION,
         user,
         temperature=0.0,
-        max_tokens=120,
+        max_tokens=max_tokens,
         model=model,
         base_url=base_url,
     )
@@ -326,8 +388,13 @@ def evaluer_qualite(pb_nettoye: str, reponse: str, *, model=None, base_url=None)
     }
 
 
-def trouver_soluce(pb_nettoye: str, max_iter: int = MAX_ITER):
-    """Algo complet. Retourne (reponse, converge, nb_verifs, stats)."""
+def trouver_soluce(pb_nettoye: str, max_iter: int = MAX_ITER, temperature: float = 0.7,
+                   trace: list[dict] | None = None):
+    """Algo complet. Retourne (reponse, converge, nb_verifs, stats).
+
+    Si trace est fourni, chaque réponse vérifiée/corrigée y est enregistrée afin
+    que les variantes max_iter puissent être reconstruites depuis une exécution max_iter=5.
+    """
     stats: list[CallStat] = []
 
     # La génération et les critères ne dépendent que du ticket : exécution en parallèle.
@@ -338,8 +405,10 @@ def trouver_soluce(pb_nettoye: str, max_iter: int = MAX_ITER):
             llm_call,
             SYSTEM_GENERATION,
             prompt_base,
-            temperature=0.7,
+            temperature=temperature,
             max_tokens=800,
+            base_url=BASE_URL,
+            model=MODEL,
         )
         verifs_future = executor.submit(creer_verifs, pb_nettoye, stats_verifs)
         reponse, usage, d = generation_future.result()
@@ -348,19 +417,80 @@ def trouver_soluce(pb_nettoye: str, max_iter: int = MAX_ITER):
     stats.append(CallStat("generation", 0, d, usage.get("prompt_tokens", 0),
                           usage.get("completion_tokens", 0)))
     stats.extend(stats_verifs)
+    if trace is not None:
+        trace.append({"type": "verifs", "iteration": 0,
+                      "duree_s": sum(s.duree_s for s in stats_verifs)})
+        trace.append({"type": "generation", "iteration": 0, "reponse": reponse,
+                      "duree_s": d})
 
     # 3. Boucle vérification -> correction
     nb_verifs = 0
     for it in range(1, max_iter + 1):
         ok, resultats = verifier(pb_nettoye, reponse, points, it, stats)
         nb_verifs += 1
+        if trace is not None:
+            trace.append({"type": "verification", "iteration": it,
+                          "reponse": reponse, "ok": ok, "resultats": resultats,
+                          "duree_s": stats[-1].duree_s if stats else 0.0})
         if ok:
             return reponse, True, nb_verifs, stats
         if it < max_iter:               # pas de correction inutile après la dernière vérif
-            reponse = corriger(pb_nettoye, reponse, resultats, it, stats)
+            reponse = corriger(pb_nettoye, reponse, resultats, it, stats, temperature=temperature)
+            if trace is not None:
+                trace.append({"type": "correction", "iteration": it,
+                              "reponse": reponse,
+                              "duree_s": stats[-1].duree_s if stats else 0.0})
 
     # Garde-fou atteint : on renvoie la dernière réponse, non validée
     return reponse, False, nb_verifs, stats
+
+
+def deriver_resultat_trace(trace: list[dict], max_iter: int):
+    """Reconstruit exactement le résultat de trouver_soluce pour max_iter.
+
+    La boucle vérifie sans corriger après la dernière itération, donc une trace
+    maximale peut reproduire les limites plus petites à partir des états vérifiés
+    et des réponses corrigées précédemment.
+    """
+    generation = next((e for e in trace if e.get("type") == "generation"), None)
+    reponse = str(generation.get("reponse") or "") if generation else ""
+    for event in trace:
+        if event.get("type") != "verification":
+            continue
+        iteration = int(event["iteration"])
+        if iteration > max_iter:
+            break
+        reponse = str(event["reponse"])
+        if event["ok"]:
+            return reponse, True, iteration
+    corrections = [
+        event for event in trace
+        if event.get("type") == "correction" and int(event["iteration"]) < max_iter
+    ]
+    if corrections:
+        reponse = str(corrections[-1]["reponse"])
+    verifications = [
+        event for event in trace
+        if event.get("type") == "verification" and int(event["iteration"]) <= max_iter
+    ]
+    return reponse, False, len(verifications)
+
+
+def duree_resultat_trace(trace: list[dict], max_iter: int) -> float:
+    """Durée mesurée uniquement jusqu'à la limite reconstruite.
+
+    Ne compte ni les vérifications ni les corrections qui n'appartiennent pas à
+    cette limite; l'appel de génération initiale et la création des critères sont
+    toujours comptés une fois.
+    """
+    total = sum(float(e.get("duree_s", 0.0)) for e in trace
+                if e.get("type") in {"generation", "verifs"})
+    for event in trace:
+        if event.get("type") == "verification" and int(event["iteration"]) <= max_iter:
+            total += float(event.get("duree_s", 0.0))
+        elif event.get("type") == "correction" and int(event["iteration"]) < max_iter:
+            total += float(event.get("duree_s", 0.0))
+    return total
 
 
 # --------------------------------------------------------------------------- #
@@ -510,15 +640,18 @@ def sauver(results: list, out: str):
 # Main
 # --------------------------------------------------------------------------- #
 def main():
-    global BASE_URL, MODEL
+    global BASE_URL, MODEL, SMALL_BASE_URL, SMALL_MODEL
     ap = argparse.ArgumentParser(description="Benchmark boucle génération/vérification/correction")
     ap.add_argument("--dataset", help="Fichier de tickets (.csv/.json/.jsonl/.txt)")
     ap.add_argument("--column", help="Nom de la colonne/clé contenant le problème")
     ap.add_argument("--limit", type=int, help="Nombre max de tickets")
     ap.add_argument("--max-iter", type=int, default=MAX_ITER)
+    ap.add_argument("--temperature", type=float, default=0.7)
     ap.add_argument("--out", default="resultats_bench.csv")
     ap.add_argument("--base-url", default=BASE_URL)
     ap.add_argument("--model", default=MODEL)
+    ap.add_argument("--small-base-url", default=SMALL_BASE_URL)
+    ap.add_argument("--small-model", default=SMALL_MODEL)
     ap.add_argument(
         "--eval-model",
         help="Modèle évaluateur indépendant (par défaut : --model)",
@@ -537,6 +670,7 @@ def main():
     args = ap.parse_args()
 
     BASE_URL, MODEL = args.base_url, args.model
+    SMALL_BASE_URL, SMALL_MODEL = args.small_base_url, args.small_model
 
     if args.demo:
         tickets = DEMO_TICKETS
@@ -547,7 +681,11 @@ def main():
     if args.limit:
         tickets = tickets[:args.limit]
 
-    print(f"Serveur : {BASE_URL} | modèle : {MODEL} | {len(tickets)} tickets | max_iter={args.max_iter}\n")
+    print(
+        f"Génération : {BASE_URL} | {MODEL} ; petit modèle : "
+        f"{SMALL_BASE_URL} | {SMALL_MODEL} | {len(tickets)} tickets | "
+        f"max_iter={args.max_iter}\n"
+    )
 
     # Appel de chauffe (le 1er appel peut être plus lent : chargement/cache) - non compté
     try:
@@ -560,7 +698,7 @@ def main():
         res = TicketResult(id=i, probleme=pb)
         t0 = time.perf_counter()                       # <- début : entrée du ticket
         try:
-            rep, converge, nb_verifs, stats = trouver_soluce(pb, args.max_iter)
+            rep, converge, nb_verifs, stats = trouver_soluce(pb, args.max_iter, args.temperature)
             res.reponse, res.converge, res.nb_iterations = rep, converge, nb_verifs
             res.calls = [asdict(s) for s in stats]
             res.nb_appels_llm = len(stats)

@@ -12,3 +12,15 @@ pipeline_glpi.sqlite3*
 pipeline_glpi.log*
 jeu_tests_preprocess.csv
 tickets_it_enrichis.csv
+
+# Banc de test : données locales, tickets anonymisés non publiables et caches
+resultats/
+data_test/
+.cache_banc_test/
+__pycache__/banc_test/
+.artifacts/
+
+# Journaux et fichiers temporaires de Jupyter
+*.log
+.virtual_documents/
+.ipynb_checkpoints/

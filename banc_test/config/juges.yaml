@@ -1,0 +1,9 @@
+juges:
+  - role: principal
+    url_env: JUGE_URL
+    model_env: JUGE_MODEL
+    independence: externe_si_configure_sinon_meme_modele
+  - role: secondaire
+    url_env: JUGE_2_URL
+    model_env: JUGE_2_MODEL
+    independence: independant_optionnel

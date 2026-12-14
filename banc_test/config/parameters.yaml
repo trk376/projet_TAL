@@ -1,0 +1,32 @@
+# Grilles et objectifs du banc de test (communs à tous les profils).
+recherche:
+  k_candidats: [1, 3, 5, 10]          # VECTOR_CANDIDATES : voisins transmis au reranker
+  strategies: [rerank_toujours, cosinus_puis_rerank, cosinus_seul]   # ROUTAGE_STRATEGIE comparées
+  cos_plancher: [-1.0, 0.2, 0.3, 0.4, 0.5]           # COS_PLANCHER (rerank_toujours)
+  seuil_cosinus: {min: 0.30, max: 0.95, pas: 0.05}   # SEUIL_HAUT (cosinus_puis_rerank)
+  seuil_direct_cos: [0.0, 0.8, 0.85, 0.9, 0.95]      # SEUIL_DIRECT_COS : garde-fou cosinus de la branche 1
+  quantiles_score: 25                 # grille de SEUIL_DIRECT / SEUIL_ADAPTATION (quantiles des scores)
+  adaptation_sources: 2               # ADAPTATION_SOURCES
+  adaptation_filtre:                  # branche 2 : effet du « AUCUNE » du LLM d'adaptation (gros, mesuré par 09)
+    acceptation_bonne: 0.85           # solution applicable -> adaptée et publiée (09 : 17/20)
+    refus_mauvaise: 0.90              # solution d'un autre ticket -> refusée (09 : 19/20, arrondi prudent)
+  objectif:
+    direct:                           # branche 1 : réponse stockée renvoyée telle quelle (aucun filtre)
+      precision_min: 0.99
+      fausse_reutilisation_max: 0.005
+    global:                           # branches 1 + 2 (l'adaptation LLM peut encore refuser)
+      precision_min: 0.85
+      fausse_reutilisation_max: 0.05
+  validation_croisee_plis: 5
+generation:
+  strategies: [simple, boucle, best_of_n, guidee]   # GENERATION_STRATEGIE comparées
+  temperature: [0.3, 0.7, 1.0]        # LLM_TEMPERATURE
+  max_iter_max: 3                     # variantes LLM_MAX_ITER = 1..M reconstruites
+  best_of_n: [2, 3]                   # BEST_OF_N comparés
+  selection_modele: [petit, gros]     # SELECTION_MODELE comparés
+  budget_s: 15                        # temps max avant que l'utilisateur appelle le technicien
+  surcout_hors_generation_s: 3        # prétraitement + recherche (remplacé par la latence mesurée en 02)
+  juge_secondaire: petit              # petit | aucun
+  poids_reponse_publique_incorrecte: 2.0   # utilité = public correct − poids × public incorrect
+chatbot:
+  adaptation_modele: [gros, petit]    # ADAPTATION_MODELE comparés (branche 2)

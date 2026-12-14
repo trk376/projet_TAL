@@ -1,30 +1,215 @@
-# TAL — tests GLPI, benchmark LLM et recherche Qdrant
+# Assistant de support GLPI — recherche de tickets résolus, LLM et banc de test
 
-Ce dossier regroupe des scripts pour tester une boucle de résolution de tickets
-par LLM, enregistrer des tickets résolus dans Qdrant, mesurer leur similarité
-et tester une intégration avec GLPI.
+Un assistant qui répond seul aux tickets GLPI simples, **en moins de 15 s** : il retrouve d'abord la solution d'un
+ticket déjà résolu (mémoire Qdrant), l'adapte si le problème est seulement proche, et sinon génère une réponse vérifiée ;
+une réponse non fiable est transmise au technicien. Le dépôt contient aussi le **banc de test** qui a servi à choisir
+chaque réglage, et les résultats finaux.
 
-## Fichiers principaux
+## Le pipeline final en bref
 
-- `bench_boucle.py` : génère une réponse à un ticket, crée des critères de
-  vérification puis corrige la réponse si nécessaire. Écrit les résultats dans
-  un CSV.
-- `ingestqdrant.py` : traite des tickets, calcule leurs embeddings et stocke
-  dans Qdrant ceux que la boucle LLM a résolus.
-- `simtest.py` : recherche dans Qdrant les tickets similaires à un jeu de test
-  et écrit les résultats dans un CSV.
-- `glpitest.py` : crée des utilisateurs Self-Service de test dans GLPI, crée
-  des tickets et ajoute un suivi administrateur. Ce script modifie les données
-  GLPI; `--cleanup` supprime les utilisateurs de test correspondant au CSV.
-- `pipeline_glpi.py` : surveille GLPI, nettoie/prétraite les nouveaux tickets,
-  cherche des solutions dans Qdrant, les reclasse avec le reranker et génère
-  une réponse si nécessaire. Les écritures GLPI/Qdrant exigent explicitement
-  `--live`.
-- `local_env.py` : charge les variables du fichier local `.env`.
-- `.env.example` : modèle de configuration à copier vers `.env`.
-- `requirements.txt` : dépendances Python.
-- `resultats_bench.csv`, `resultats_similarite.csv` : fichiers de résultats
-  d'exemple. D'autres fichiers CSV peuvent servir de jeux d'entrée.
+```
+GLPI (nouveau ticket, ou réponse de l'utilisateur dans un ticket)        ← interrogé toutes les 5 s
+  → message « ⏳ L'assistant analyse votre demande… » (sans mail) + barre de progression (plugin GLPI)
+  → prétraitement rapide : règles de sécurité (attaque → ticket bloqué), masquage des données personnelles par regex,
+    tri « demande claire ? » par le petit LLM en parallèle de la recherche
+  → embedding de la demande AVEC consigne de recherche → Qdrant (cosinus, 1 candidat) → reranker → probabilité p
+  ├─ p ≥ 0,89  branche 1 : solution du technicien renvoyée telle quelle, sans LLM           (~2-3 s)
+  ├─ p ≥ 0,04  branche 2 : le gros LLM adapte la solution (ou répond AUCUNE → branche 3)    (~2-3 s)
+  └─ sinon     question de clarification si la demande est floue, sinon branche 3 :
+               internet si utile (mots-clés seulement) → génération (gros LLM, T = 0,3)
+               → vérification (petit LLM) → 1 correction → fiable ? publiée : transmise au technicien (~9 s)
+  → réponse publiée dans le ticket ; anonymisation LLM après l'envoi, avant tout stockage
+  → l'utilisateur répond : « ça marche » → résolu ; « toujours pareil » → autre essai puis technicien ;
+    « je veux un technicien » → escalade ; un technicien écrit → l'assistant se retire
+  → une réponse validée par un technicien (`valider --oui --live`) enrichit la mémoire Qdrant
+```
+
+Tous les réglages retenus sont dans [`meilleur_pipeline.env`](meilleur_pipeline.env), chacun justifié par le banc de test.
+Résultats sur le banc (≈ 65 tickets, vrais serveurs de modèles) : temps de réponse médian 3 s, 95 % en moins de 11 s,
+aucun au-delà de 15 s ; 40 réponses correctes, 6 incorrectes, 9 transmises au technicien ; réutilisation de la mémoire :
+précision 0,94, F1 0,89. Limites : la génération seule ne donne qu'environ 10 % de réponses vraiment bonnes (juge Claude
+Haiku), la valeur vient de la mémoire de tickets résolus ; voir [`resultats_finaux/`](resultats_finaux/) et le notebook.
+
+## Contenu du dépôt
+
+| chemin | rôle |
+|---|---|
+| `pipeline_glpi.py` | le service : surveille GLPI, appelle le chatbot, publie les réponses, gère conversations, validation et mémoire |
+| `chatbot.py` | le chatbot, indépendant de GLPI : recherche, routage (branches 1 / 2 / 3), génération, clarification, conversation |
+| `pretraitement.py` | sécurité (injections, SQL, scripts), anonymisation (regex + petit LLM), tri de la demande |
+| `recherche_web.py` | branche internet : juge « faut-il chercher ? » et client SearxNG (seuls des mots-clés sortent) |
+| `ingestqdrant.py` | remplit la mémoire `tickets_resolus` avec des tickets résolus |
+| `glpi_plugin/assistantia/` | plugin GLPI : barre de progression en direct dans la page du ticket |
+| `meilleur_pipeline.env` | réglages du pipeline final (à charger par-dessus `.env`) |
+| `banc_test/`, `tests_banc_test/` | banc de test (11 suites, voir plus bas) et tests unitaires |
+| `resultats_finaux/` | rapport du dernier run complet du banc, ses graphiques, résumé du jugement par Claude Haiku |
+| `analyse/` | notebook d'analyse commenté (`analyse_resultats.ipynb`), figures pour les slides, scripts qui les génèrent |
+| `bench_boucle.py`, `simtest.py`, `glpitest.py` | anciens scripts d'expérimentation (boucle LLM, similarité, comptes GLPI de test) |
+
+## Installation
+
+Prérequis : Python 3.10+, Docker (Qdrant et GLPI en local), et l'accès aux serveurs de modèles (sur le réseau de
+l'université : **VPN** nécessaire) : embeddings `BAAI/bge-multilingual-gemma2`, reranker `BAAI/bge-reranker-v2-gemma`,
+gros LLM (Gemma 3 27B) et petit LLM (Gemma 3 4B) compatibles OpenAI ; facultatif : SearxNG pour la recherche internet.
+
+```bash
+git clone git@github.com:trk376/projet_TAL.git && cd projet_TAL
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt -r requirements-test.txt
+pip install jupyterlab                      # seulement pour ouvrir le notebook d'analyse
+cp .env.example .env && chmod 600 .env      # puis renseigner URLs des modèles et jetons GLPI
+```
+
+`.env` (ignoré par Git) contient les URL des serveurs et les secrets ; `meilleur_pipeline.env` ne contient que des
+réglages et se charge par-dessus. Le détail de chaque variable est plus bas (« Installation et configuration »).
+
+### Services locaux
+
+```bash
+# Qdrant (mémoire des tickets résolus)
+docker run -d --name qdrant -p 6333:6333 -v "$(pwd)/qdrant_storage:/qdrant/storage" qdrant/qdrant
+# GLPI (exemple : port 8081) ; activer l'API REST, créer un client API (App-Token) et un compte pour le bot
+docker start glpi-db glpi qdrant            # les fois suivantes
+```
+
+Remplir la mémoire avec des tickets résolus : `python ingestqdrant.py --dataset <tickets.csv>` (voir « Exemples »).
+
+### Plugin GLPI (barre de progression)
+
+Le service publie un message d'attente pendant le traitement ; le plugin l'affiche sous forme de barre qui avance en
+direct et recharge la page à l'arrivée de la réponse (GLPI 11 ou 12). Installation dans un conteneur `glpi` :
+
+```bash
+docker cp glpi_plugin/assistantia glpi:/var/www/html/glpi/plugins/
+docker exec glpi chown -R www-data:www-data /var/www/html/glpi/plugins/assistantia
+docker exec -u www-data glpi php /var/www/html/glpi/bin/console plugin:install -u glpi assistantia
+docker exec -u www-data glpi php /var/www/html/glpi/bin/console plugin:enable assistantia
+```
+
+Le message d'attente et sa suppression n'envoient aucune notification mail (`_disablenotif`) ; seule la vraie réponse
+notifie le demandeur. `GLPI_INDICATEUR_ATTENTE=0` désactive le tout.
+
+## Lancer le service
+
+```bash
+python pipeline_glpi.py verifier-glpi        # jetons et API GLPI, sans toucher aux tickets
+python -m banc_test smoke                    # chaque serveur de modèles répond ?
+set -a; source meilleur_pipeline.env; set +a # réglages du pipeline final (priment sur .env)
+python pipeline_glpi.py run --live           # Ctrl+C pour arrêter ; journaux dans pipeline_glpi.log
+```
+
+- `run --live` répond à **tous** les tickets au statut « Nouveau » : sur une instance de test, mettre les anciens
+  tickets à la corbeille avant.
+- Créer les tickets de test avec **un autre compte que celui du bot** (ex. `post-only`), sinon les réponses de
+  l'utilisateur dans le ticket sont prises pour celles du bot et ignorées.
+- Sans `--live`, rien n'est écrit (affichage seulement). Essais sans GLPI :
+  `python pipeline_glpi.py chat` (interactif) ou `python pipeline_glpi.py once --texte "Le VPN ne se connecte plus"`.
+- Suivi : `historique <ticket_id>` (route et durée de chaque étape), `en-attente` (réponses générées à valider),
+  `valider <id> --oui --live` (ajoute la réponse validée à la mémoire Qdrant).
+
+## Relancer les tests
+
+```bash
+python -m pytest -q tests_banc_test          # tests unitaires et d'intégration (≈ 4 min, sans réseau)
+python -m banc_test run --profile quick --simulate   # tout le banc sur des doublures locales (sans VPN)
+python -m banc_test smoke                    # sur VPN : les services répondent ?
+python -m banc_test run --profile full --yes # run complet réel (plusieurs heures) → resultats/<run_id>/rapport.md
+python -m banc_test run --resume <run_id> --suite 05_e2e_glpi --yes   # rejouer une suite dans un run existant
+```
+
+Pour mesurer le pipeline final de bout en bout, charger `meilleur_pipeline.env` avant (`set -a; source …; set +a`) :
+la configuration « actuelle » de la suite 05 est alors exactement celle-ci.
+
+Jugement indépendant de la qualité par Claude Code (modèle Haiku, sur abonnement Claude ; des textes de tickets
+anonymisés sortent alors vers Anthropic) :
+
+```bash
+python -m banc_test juge-claude-preparer <run_id> --n 300   # échantillon + témoins volontairement mauvais
+bash resultats/<run_id>/juge_claude/lancer.sh               # relançable : reprend les lots manquants
+python -m banc_test juge-claude-noter <run_id>              # → resultats/<run_id>/juge_claude/resultat.md
+```
+
+Le notebook [`analyse/analyse_resultats.ipynb`](analyse/analyse_resultats.ipynb) est enregistré avec ses sorties :
+il se lit sans rien relancer (`jupyter lab analyse/analyse_resultats.ipynb`). Pour le recalculer sur un nouveau run,
+changer `RUN` dans sa première cellule ; `analyse/generer_notebook.py` le reconstruit et
+`analyse/figures_generation.py` refait les figures des slides. Les dossiers `resultats/` et `data_test/` (extraits de
+tickets) ne sont pas publiés : seuls les résultats agrégés du dernier run sont dans `resultats_finaux/`.
+
+## Banc de test
+
+Le banc (`banc_test/`) teste chaque partie du pipeline puis le pipeline GLPI entier (le vrai
+`pipeline_glpi.py` lancé en sous-processus, conversations comprises), mesure qualité, routes et
+temps de réponse, et cherche les paramètres optimaux : stratégie de routage et seuils des branches
+(`ROUTAGE_STRATEGIE`, `VECTOR_CANDIDATES`, `COS_PLANCHER`/`SEUIL_HAUT`, `SEUIL_DIRECT`,
+`SEUIL_DIRECT_COS`, `SEUIL_ADAPTATION`, `RERANK_CALIB_A/B`), stratégie de génération
+(`GENERATION_STRATEGIE` dont `guidee`, `LLM_TEMPERATURE`, `LLM_MAX_ITER`, `BEST_OF_N`, `SELECTION_MODELE`,
+`GUIDEE_VERIFICATION`), modèle d'adaptation (`ADAPTATION_MODELE`), mode de prétraitement
+(`PRETRAITEMENT_MODE`) et du juge web (`WEB_JUGE_MODE`). La suite 09 tourne avant 05 pour que ses
+recommandations soient testées de bout en bout.
+
+```bash
+PY=python                                             # l'interpréteur de l'environnement installé
+$PY -m banc_test plan                                 # coût estimé de chaque profil
+$PY -m banc_test run --profile quick --simulate       # hors VPN : doublures locales, valide la plomberie
+$PY -m banc_test smoke                                # sur VPN : chaque service répond ?
+$PY -m banc_test run --profile quick --yes            # premier run réel (~20-40 min)
+$PY -m banc_test run --profile full --yes             # run complet (plusieurs heures)
+$PY -m banc_test run --profile full --yes --resume <run_id>   # reprise après arrêt / Ctrl-C
+$PY -m banc_test report <run_id>                      # régénère le rapport
+$PY -m banc_test compare <run_a> <run_b>              # écarts des valeurs clés entre deux runs
+$PY -m banc_test annotation-score <run_id>            # accord humain / juges (voir plus bas)
+$PY -m banc_test clean                                # supprime les collections Qdrant test_* orphelines
+$PY -m pytest tests_banc_test -m "not slow"           # tests unitaires du banc (-m slow : intégration)
+```
+
+Options de `run` : `--suite 02_similarity,03_routing` (une partie seulement), `--max-hours`,
+`--workers`, `--resume`, `--no-cache`. Un run réel exige `--yes`. Qdrant local doit tourner
+(`docker start qdrant`).
+
+### Ce que mesure chaque suite
+
+| suite | question | métriques principales |
+|---|---|---|
+| 00_env | les services répondent-ils, la config est-elle cohérente ? | latence p50/p95, dimension des embeddings vs collection, échelle du reranker |
+| 01_preprocess | le prétraitement masque-t-il les données personnelles et bloque-t-il les tickets malveillants ? | assertions déterministes, détection/blocage/faux positifs (matrice de confusion), fuites de noms sur le corpus réel, avec et sans petit LLM |
+| 02_similarity | la recherche trouve-t-elle le bon ticket ? | R@k, MRR, AUC cosinus / reranker (IC95), distributions positifs/négatifs, latence embedding / Qdrant / reranker |
+| 03_routing | reranker toujours, ou seulement au-dessus d'un seuil cosinus, ou pas du tout ? quels seuils pour les branches 1 et 2 ? | calibration du reranker (logit → probabilité, Brier), comparaison des 3 stratégies (couverture, précision, fausse réutilisation, appels et coût du reranker), seuils sous contraintes (branche 1 : précision ≥ 0,97 et fausse réutilisation ≤ 1 % ; branches 1+2 : ≥ 0,85 et ≤ 5 %), validation croisée 5 plis, route par type de cas (doublon exact → branche 1) |
+| 04_generation | branche 3.1 : simple, boucle ou best-of-n ? avec quels paramètres ? | public correct **à temps** / public incorrect / escalade, utilité, durée p50/p95 et part dans le budget (~15 s), McNemar par itération, le vérificateur / sélecteur prédit-il le juge ?, témoins négatifs, accord entre juges |
+| 05_e2e_glpi | le pipeline entier fonctionne-t-il, assez vite ? | ticket GLPI (doublure) → route prise (conforme ?) → suivi ; justesse, temps de réponse vs budget, conversations scriptées (clarification → précision → réponse → « ça marche » ; échec → nouvel essai → escalade ; demande de technicien ; reprise par un technicien), polling (doublons, ticket tardif, réponse de l'utilisateur) ; config actuelle vs recommandée |
+| 06_memory | la boucle de validation fonctionne-t-elle ? | `valider --oui` → Qdrant → une paraphrase prend la branche 1 ou 2 avec ce ticket en source ; `--non` ne doit rien ajouter |
+| 07_chaos | que se passe-t-il quand un service tombe ? | une panne à la fois (refus, timeout, 500, JSON invalide, vide, lent) : repli sur la génération (recherche), escalade publique (LLM de génération), échec contrôlé sans envoi (petit LLM : anonymisation impossible), web facultatif, pas d'envoi en double |
+| 08_load | quelle capacité ? | débit, latence p50/p95/p99 par niveau de concurrence, saturation, tickets/heure |
+| 09_chatbot | les briques conversationnelles sont-elles fiables ? | intention de l'utilisateur (règles / LLM), détection des demandes floues, juge « besoin d'internet », adaptation (branche 2) gros vs petit LLM et refus « AUCUNE » quand la solution ne s'applique pas |
+| 10_representation | que faut-il vectoriser dans la mémoire ? | ticket, solution, ticket + solution, résumé LLM, mélange, consigne devant la demande, BM25 et hybride : R@k, « 1er après reranker », AUC |
+| 11_adaptation_k | combien de solutions donner au LLM qui adapte (branche 2) ? | réponses correctes / fausses publiées / « AUCUNE » pour k = 1, 2, 3 (ticket d'origine retiré de la mémoire) |
+
+Le rapport (`resultats/<run_id>/rapport.md`) commence par une synthèse : état des suites,
+points d'attention et **paramètres recommandés**, également écrits dans
+`parametres_recommandes.env` (à relire avant de les copier : le réglage final retenu, avec ses arbitrages, est
+`meilleur_pipeline.env`).
+
+### Sans second LLM juge
+
+Le juge principal est le modèle de génération (même famille que le générateur), le second juge est
+le petit modèle. Pour limiter le biais : le juge note une grille (verdict calculé, pas déclaré), il
+compare à la réponse réelle du technicien, et des **témoins négatifs** (réponse d'un autre ticket,
+réponse générique, réponse tronquée) mesurent s'il sait dire non. Les taux « pass » restent des
+bornes hautes. Pour les valider, remplir la colonne `bon_mauvais` (bon / mauvais) de
+`a_annoter_generation.csv` (50 réponses, sans le verdict des juges), puis lancer
+`annotation-score <run_id>` : kappa < 0,4 signifie que les taux du juge ne sont pas fiables.
+
+Les étiquettes « même problème » des tickets réels sont adjudiquées par LLM : relire
+`a_relire_similarite.csv` et reporter les corrections dans
+`data_test/similarite_labels_humains.csv` ; elles priment au run suivant.
+
+### Garde-fous
+
+- Collections Qdrant : uniquement `test_*`, jamais `tickets_resolus` (lecture seule pour 00_env).
+- GLPI : 05/06/07 utilisent une doublure GLPI locale qui exécute le vrai code GLPI du pipeline.
+  Le volet sur un vrai GLPI de test est optionnel (`BANC_TEST_GLPI_REEL=1`, hôte dans
+  `TEST_ALLOWED_HOSTS`) : un ticket `[BANC-TEST]` est créé, traité puis supprimé.
+- Les résultats contiennent des extraits de tickets : ne publiez ni `resultats/` ni `data_test/` (seuls les résultats
+  agrégés recopiés dans `resultats_finaux/` sont versionnés).
 
 ## Prérequis
 
@@ -34,7 +219,8 @@ et tester une intégration avec GLPI.
 - Pour `ingestqdrant.py` et `simtest.py`, un service d'embeddings compatible
   avec `/v1/embeddings` et une instance Qdrant accessible.
 - Pour `pipeline_glpi.py`, l'API REST GLPI, Qdrant, l'API d'embeddings,
-  l'endpoint de reranking `/rerank` et le serveur OpenAI-compatible de génération.
+  l'endpoint de reranking `/rerank` et les serveurs OpenAI-compatibles de
+  génération et de tâches légères.
 - Pour `glpitest.py`, une instance GLPI de test accessible, avec son API REST
   activée et les jetons d'API requis.
 
@@ -82,11 +268,14 @@ compte doit avoir accès aux tickets concernés et aux suivis publics/privés. L
 pipeline vérifie la version via l'API et utilise le format REST historique
 `/apirest.php`.
 
-Le modèle d'embedding attendu est `BAAI/bge-multilingual-gemma2`, le LLM
-principal est `google/gemma3-4b-it` et le reranker est
-`BAAI/bge-reranker-v2-gemma`. Les URLs correspondantes sont propres à chaque
-installation. Qdrant est supposé local sur le port `6333`; modifiez `QDRANT_URL`
-si nécessaire.
+Le pipeline utilise deux rôles LLM distincts : `GENERATION_LLM_MODEL` génère
+et corrige les réponses ; `SMALL_LLM_MODEL` réalise le prétraitement, crée les
+critères et vérifie les réponses. `.env.example` propose Gemma 3 27B pour la
+génération et Gemma 3 4B pour les tâches légères ; adaptez les noms aux modèles
+effectivement exposés par vos serveurs. Le modèle d'embedding attendu est
+`BAAI/bge-multilingual-gemma2` et le reranker est
+`BAAI/bge-reranker-v2-gemma`. Les URLs sont propres à chaque installation.
+Qdrant est supposé local sur le port `6333`; modifiez `QDRANT_URL` si nécessaire.
 
 `glpitest.py` crée des comptes de test avec le mot de passe défini par
 `GLPI_TEST_USER_PASSWORD`. Utilisez une valeur dédiée aux tests, jamais un
@@ -120,7 +309,11 @@ Variables principales :
 | --- | --- | --- |
 | `QDRANT_URL` | `ingestqdrant.py`, `simtest.py` | URL de base de Qdrant, par exemple `http://localhost:6333`. |
 | `EMBED_URL` | `ingestqdrant.py`, `simtest.py` | URL de base du service d'embeddings, sans `/v1/embeddings`. |
-| `LLM_BASE_URL` | `bench_boucle.py`, `ingestqdrant.py` | URL de base du serveur LLM, sans `/v1/chat/completions`. |
+| `GENERATION_LLM_BASE_URL`, `GENERATION_LLM_MODEL` | pipeline, benchmark, `ingestqdrant.py` | Serveur et modèle du grand LLM, utilisé pour générer et corriger les réponses. |
+| `GENERATION_LLM_URL` | `pipeline_glpi.py`, `bench_boucle.py` | URL complète de chat du grand LLM, facultative si `GENERATION_LLM_BASE_URL` est défini. |
+| `SMALL_LLM_BASE_URL`, `SMALL_LLM_MODEL` | pipeline, benchmark, `ingestqdrant.py` | Serveur et modèle du petit LLM, utilisé pour le prétraitement et les vérifications. |
+| `SMALL_LLM_URL` | `pipeline_glpi.py`, `pretraitement.py` | URL complète de chat du petit LLM, facultative si `SMALL_LLM_BASE_URL` est défini. |
+| `LLM_BASE_URL`, `LLM_URL`, `LLM_MODEL` | compatibilité | Anciennes variables d'URL/modèle, utilisées comme repli si les variables par rôle ne sont pas définies. |
 | `GLPI_URL` | `glpitest.py` | URL de l'API REST GLPI, généralement terminée par `/apirest.php`. |
 | `APP_TOKEN` | `glpitest.py` | App-Token du client API GLPI. |
 | `ADMIN_TOKEN` | `glpitest.py` | User Token d'un compte administrateur GLPI. |
@@ -128,11 +321,21 @@ Variables principales :
 | `GLPI_APP_TOKEN`, `GLPI_USER_TOKEN` | `pipeline_glpi.py` | Jetons du client API et de l'utilisateur GLPI. |
 | `GLPI_AUTH_MODE`, `GLPI_USERNAME`, `GLPI_PASSWORD` | `pipeline_glpi.py` | Méthode d'authentification : User Token ou Basic login/mot de passe. |
 | `GLPI_POLL_INTERVAL`, `GLPI_PAGE_SIZE` | `pipeline_glpi.py` | Fréquence du polling et taille de page GLPI. |
+| `GLPI_INDICATEUR_ATTENTE`, `GLPI_TEXTE_ATTENTE` | `pipeline_glpi.py` | Message d'attente pendant le traitement (sans mail) ; le texte doit contenir « analyse votre demande » pour le plugin GLPI. |
+| `EMBED_CONSIGNE` | `chatbot.py` | `1` : consigne de recherche devant la demande avant l'embedding (la mémoire reste indexée sans consigne) ; changer en même temps les seuils (suite 03). |
 | `RERANK_URL`, `RERANK_MODEL` | `pipeline_glpi.py` | API `/rerank` et modèle BAAI du reranker. |
 | `EMBED_MODEL` | `pipeline_glpi.py` | Modèle d'embedding BAAI. |
-| `LLM_URL`, `LLM_BASE_URL`, `LLM_MODEL`, `PREPROCESS_LLM_MODEL` | pipeline et `pretraitement.py` | Endpoint chat completions et modèles du prétraitement/génération. |
-| `LLM_API_KEY` | `pretraitement.py` | Clé facultative si le serveur LLM l'exige. |
-| `SEUIL_HAUT`, `SEUIL_RERANK` | `pipeline_glpi.py` | Seuils provisoires, à calibrer avec `simtest.py` et des essais du reranker. |
+| `PREPROCESS_LLM_MODEL` | `pretraitement.py`, compatibilité | Ancien nom du modèle de prétraitement ; remplacé par `SMALL_LLM_MODEL`. |
+| `ROUTAGE_STRATEGIE`, `VECTOR_CANDIDATES`, `COS_PLANCHER`, `SEUIL_HAUT` | `chatbot.py` | Quand appeler le reranker (voir `.env.example`). `SEUIL_RERANK` n'existe plus. |
+| `SEUIL_DIRECT`, `SEUIL_DIRECT_COS`, `SEUIL_ADAPTATION`, `RERANK_CALIB_A/B` | `chatbot.py` | Seuils des branches 1 et 2 sur la probabilité calibrée ; à reprendre du banc (suite 03). |
+| `GENERATION_STRATEGIE`, `LLM_TEMPERATURE`, `LLM_MAX_ITER`, `BEST_OF_N`, `SELECTION_MODELE`, `ADAPTATION_MODELE` | `chatbot.py` | Branches 2 et 3.1 ; à reprendre du banc (suites 04 et 09). |
+| `GUIDEE_VERIFICATION` | `chatbot.py` | Stratégie `guidee` : vérifier la réponse sur les points du petit LLM (filtre) ou la publier directement. |
+| `REPONSE_BUDGET_S`, `NON_CONVERGE_ACTION`, `GENERATION_INCERTAINE` | `chatbot.py` | Budget de temps d'un tour ; réponse générée non fiable : escalader (public + brouillon privé) ou poser des questions. |
+| `PRETRAITEMENT_MODE` | `chatbot.py`, `pipeline_glpi.py` | `complet` : anonymisation + triage LLM avant la recherche ; `rapide` : regex, triage court (OUI/NON puis questions si NON) en parallèle de la recherche, anonymisation LLM après l'envoi de la réponse (texte gardé pour la validation et la mémoire). Vers internet ne partent que des mots-clés nettoyés. |
+| `WEB_JUGE_MODE` | `recherche_web.py` | Juge web en un appel (JSON) ou deux (OUI/NON puis mots-clés si OUI). |
+| `WEB_SEARCH_URL`, `WEB_DOMAINES`, `WEB_ACTIF` | `recherche_web.py` | Branche 3.2 (SearxNG) ; vide = désactivée. |
+| `CLARIFICATION_MAX`, `MAX_TENTATIVES`, `CONVERSATION_MAX_TOURS`, `CONVERSATION_EXPIRATION_H`, `GLPI_CLORE_SI_RESOLU` | `chatbot.py`, `pipeline_glpi.py` | Conversation dans les suivis GLPI. |
+| `PIPELINE_WORKERS`, `RECHERCHE_RETRIES`, `RERANK_TIMEOUT`, `LLM_RETRIES`, `EMBED_TIMEOUT` | `pipeline_glpi.py` | Parallélisme et délais courts du chemin chatbot (temps de réponse). |
 | `PIPELINE_DB`, `PIPELINE_LOG_FILE` | `pipeline_glpi.py` | Base SQLite de suivi et fichier de logs rotatif. |
 | `HTTP_TIMEOUT`, `LLM_TIMEOUT`, `HTTP_RETRIES`, `RETRY_DELAY`, `LOG_LEVEL` | `pipeline_glpi.py` | Timeouts, reprises et niveau de journalisation. |
 
@@ -141,51 +344,70 @@ Variables principales :
 `GLPI_APP_TOKEN` et `GLPI_USER_TOKEN`. Les URL internes et clés sont vides dans
 `.env.example`, qui ne doit contenir aucune valeur réelle.
 
-## Parcours complet d'un ticket
+## Parcours complet d'un ticket (chatbot)
 
-1. **Détection.** `run` ouvre une session GLPI et recherche les tickets dont
-   le statut est Nouveau (valeur GLPI `1`). Il relit le ticket et ne traite que
-   les identifiants absents de la base SQLite locale. Un ticket ajouté alors
-   que `run` tourne sera généralement pris au cycle suivant.
-2. **Protection et prétraitement.** Le HTML de `name` et `content` est décodé
-   et nettoyé, puis titre et description sont combinés. Le module
-   `pretraitement.py` applique ses contrôles de sécurité et masques de données
-   personnelles ; son petit LLM peut reformuler une demande ambiguë. Une
-   demande bloquée ou un échec du prétraitement n'est pas envoyé en réponse.
-3. **Recherche vectorielle.** Le texte prétraité est envoyé à l'API
-   `/v1/embeddings`, puis Qdrant cherche les trois voisins les plus proches
-   avec le filtre `statut="resolu"`. Qdrant n'est pas modifié pendant cette
-   recherche. Si le meilleur score cosinus est inférieur à `SEUIL_HAUT`, ou
-   si aucun voisin n'existe, le ticket passe à la génération.
-4. **Reranking ou réutilisation.** Au-dessus de `SEUIL_HAUT`, les candidats
-   vectoriels sont envoyés à `RERANK_URL` avec le texte du ticket. Aucun
-   classement lexical n'est utilisé actuellement. Si le meilleur score de
-   reranking atteint `SEUIL_RERANK` et qu'une solution est disponible, cette
-   solution est réutilisée sans appeler la boucle de génération. Sinon,
-   l'absence du reranker ou une erreur réseau conduit à la génération. Ces
-   seuils sont provisoires et doivent être calibrés sur des données adaptées.
-5. **Génération et vérification.** `bench_boucle.trouver_soluce` produit une
-   réponse, la vérifie et la corrige jusqu'à convergence ou jusqu'à la limite
-   `LLM_MAX_ITER`.
-6. **Sorties selon le résultat.**
-   - En **dry-run** (par défaut), rien n'est écrit dans GLPI ou Qdrant ; le
-     contenu prévu est affiché localement.
-   - En `--live`, une solution **réutilisée** est publiée en suivi public avec
-     le préfixe `GLPI_AUTO_PREFIX`. Elle n'entre pas dans la file de validation.
-   - Si la réponse **générée converge**, elle est enregistrée dans SQLite puis
-     publiée en suivi public ; elle entre dans `reponses_en_attente`.
-   - Si la génération **ne converge pas**, aucun texte public n'est envoyé.
-     En `--live`, seul un suivi privé contenant le brouillon est destiné au
-     technicien. Cette réponse n'est pas ajoutée à la file.
-7. **Validation et mémoire.** `en-attente` liste les réponses générées et
-   envoyées. Seul `valider <id> --oui --live` calcule l'embedding et fait un
-   upsert Qdrant avec `statut="resolu"`. `--non` refuse la réponse sans écriture
-   Qdrant. La validation depuis l'interface GLPI n'est pas implémentée.
+Objectif : répondre seul aux demandes basiques, **en moins de ~15 s** (au-delà, l'utilisateur
+appelle le technicien), sans dégrader la qualité (une mauvaise réponse fait aussi appeler le
+technicien). Les réponses sont publiées directement ; le technicien ne valide que pour enrichir
+la mémoire Qdrant.
 
-Les tickets réservés en mode live ne sont jamais rejoués automatiquement :
-cela protège contre un doublon de suivi après redémarrage ou perte de réponse
-HTTP, mais un échec doit être vérifié manuellement dans GLPI. Les suivis peuvent
-être privés ou publics selon les permissions GLPI du compte API.
+```
+nouveau ticket / réponse de l'utilisateur dans les suivis
+  → message d'attente (sans notification) affiché pendant le traitement
+  → prétraitement (sécurité, données personnelles masquées, demande floue ?)
+  → floue ?                      → question de clarification (immédiate, sans LLM)
+  → embedding (avec consigne si EMBED_CONSIGNE=1) → Qdrant top-k → reranker (selon ROUTAGE_STRATEGIE) → probabilité calibrée
+  ├─ 1_direct     p ≥ SEUIL_DIRECT et cos ≥ SEUIL_DIRECT_COS : solution stockée telle quelle (~1-2 s)
+  ├─ 2_adaptation p ≥ SEUIL_ADAPTATION : solutions stockées réécrites par un LLM
+  │               (le LLM répond AUCUNE si elles ne s'appliquent pas → branche 3)
+  └─ 3_generation sinon
+       3.2 un petit LLM juge (en parallèle de la recherche) s'il faut chercher sur internet
+           (bug récent, version précise, code d'erreur éditeur) → SearxNG → contexte
+       3.1 génération : simple | boucle (vérification → correction) | best_of_n (n en parallèle + sélecteur)
+           réponse jugée fiable → publiée ; sinon escalade (message public + brouillon privé)
+```
+
+1. **Détection.** `run` interroge GLPI toutes les `GLPI_POLL_INTERVAL` s (5 par défaut) :
+   nouveaux tickets (statut 1) et conversations en attente d'une réponse de l'utilisateur.
+   `PIPELINE_WORKERS` tickets sont traités en parallèle.
+2. **Conversation.** Chaque message du bot est un suivi GLPI. Quand l'utilisateur répond dans
+   le ticket, son message est classé (règles rapides puis petit LLM) :
+   - `resolu` (« merci, ça marche ») → message de clôture (`GLPI_CLORE_SI_RESOLU=1` passe le
+     ticket en résolu) ;
+   - `echec` (« toujours la même erreur ») → nouvelle réponse en excluant la solution déjà
+     essayée, puis escalade après `MAX_TENTATIVES` ;
+   - `technicien` → escalade ;
+   - `precision` / `autre` → la précision est ajoutée à la demande et le chatbot répond.
+   Si un autre intervenant (technicien) écrit dans le ticket, le bot se retire. Au-delà de
+   `CONVERSATION_MAX_TOURS` messages ou `CONVERSATION_EXPIRATION_H` heures, la conversation
+   s'arrête.
+3. **Escalade.** Message public à l'utilisateur (« un technicien va prendre le relais ») et note
+   privée au technicien : demande anonymisée, réponses déjà proposées, brouillon éventuel.
+   Une panne du LLM de génération mène aussi à une escalade : l'utilisateur n'est jamais
+   laissé sans réponse.
+4. **Budget de temps.** `REPONSE_BUDGET_S` borne les appels LLM d'un tour ; la boucle ne lance
+   plus de correction une fois le budget dépassé. Les délais et nombres de tentatives réseau du
+   chemin chatbot sont courts (`RECHERCHE_RETRIES`, `RERANK_TIMEOUT`, `LLM_RETRIES`).
+5. **Sorties.** En dry-run (par défaut) rien n'est écrit : les messages prévus sont affichés.
+   En `--live`, chaque message est publié avec `GLPI_AUTO_PREFIX` ; les réponses des branches 2
+   et 3 entrent dans `reponses_en_attente` (branche 1 : solution déjà validée).
+6. **Validation et mémoire.** `en-attente` liste les réponses envoyées (branche, confirmation de
+   l'utilisateur) ; seul `valider <id> --oui --live` écrit dans Qdrant.
+
+Garantie « au plus une fois » : un ticket et chaque tour de conversation sont réservés dans
+SQLite avant tout travail ; un échec n'est jamais rejoué automatiquement. Seuls des textes
+anonymisés sont stockés (`conversations`, `tours`, `journal_etapes`).
+
+Essayer le chatbot en local, sans GLPI (dry-run) :
+
+```bash
+python3 pipeline_glpi.py chat --message "ça marche pas" \
+    --message "Outlook affiche l'erreur 0x800CCC0E à l'envoi" --message "merci ça marche"
+python3 pipeline_glpi.py chat     # interactif
+```
+
+Les paramètres sont à reprendre de `resultats/<run>/parametres_recommandes.env` après un run
+du banc sur le VPN.
 
 ## Installer et tester le pipeline sur une autre machine
 
@@ -298,8 +520,8 @@ Les logs sont affichés dans le terminal, écrits dans `pipeline_glpi.log` et
 enregistrés étape par étape dans SQLite avec les durées. Pour le diagnostic,
 utiliser `historique <ticket_id>` ; `en-attente` liste les réponses générées et
 envoyées. `valider <id> --oui --live` est le seul chemin qui écrit une solution
-validée dans Qdrant. Les seuils de similarité sont provisoires et doivent être
-ajustés avant utilisation réelle.
+validée dans Qdrant. `historique <ticket_id>` montre aussi la conversation et la route prise à
+chaque tour. Les seuils sont à calibrer avec le banc (suite 03) avant utilisation réelle.
 
 Pour l'ingestion, `--reset` supprime et recrée la collection; utilisez-le
 uniquement si vous voulez effacer son contenu. Pour GLPI, `--all` traite toutes
