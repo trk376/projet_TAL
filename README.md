@@ -21,7 +21,7 @@ GLPI (nouveau ticket, ou réponse de l'utilisateur dans un ticket)        ← in
   → réponse publiée dans le ticket ; anonymisation LLM après l'envoi, avant tout stockage
   → l'utilisateur répond : « ça marche » → résolu ; « toujours pareil » → autre essai puis technicien ;
     « je veux un technicien » → escalade ; un technicien écrit → l'assistant se retire
-  → une réponse validée par un technicien (`valider --oui --live`) enrichit la mémoire Qdrant
+  → un technicien valide la réponse dans GLPI (bouton « Ajouter à la mémoire ») → elle enrichit la mémoire Qdrant
 ```
 
 Tous les réglages retenus sont dans [`meilleur_pipeline.env`](meilleur_pipeline.env), chacun justifié par le banc de test.
@@ -38,8 +38,9 @@ Haiku), la valeur vient de la mémoire de tickets résolus ; voir [`resultats_fi
 | `chatbot.py` | le chatbot, indépendant de GLPI : recherche, routage (branches 1 / 2 / 3), génération, clarification, conversation |
 | `pretraitement.py` | sécurité (injections, SQL, scripts), anonymisation (regex + petit LLM), tri de la demande |
 | `recherche_web.py` | branche internet : juge « faut-il chercher ? » et client SearxNG (seuls des mots-clés sortent) |
-| `ingestqdrant.py` | remplit la mémoire `tickets_resolus` avec des tickets résolus |
-| `glpi_plugin/assistantia/` | plugin GLPI : barre de progression en direct dans la page du ticket |
+| `ingestqdrant.py` | remplit la mémoire `tickets_resolus` avec des tickets résolus et la solution du technicien |
+| `glpi_plugin/assistantia/` | plugin GLPI : barre de progression en direct, boutons de validation pour les techniciens |
+| `Dockerfile`, `docker-compose.yml`, `deploiement/` | installation avec Docker : service, Qdrant, SearxNG, GLPI de démonstration, script du plugin |
 | `meilleur_pipeline.env` | réglages du pipeline final (à charger par-dessus `.env`) |
 | `banc_test/`, `tests_banc_test/` | banc de test (11 suites, voir plus bas) et tests unitaires |
 | `resultats_finaux/` | rapport du dernier run complet du banc, ses graphiques, résumé du jugement par Claude Haiku |
@@ -48,48 +49,145 @@ Haiku), la valeur vient de la mémoire de tickets résolus ; voir [`resultats_fi
 
 ## Installation
 
-Prérequis : Python 3.10+, Docker (Qdrant et GLPI en local), et l'accès aux serveurs de modèles (sur le réseau de
-l'université : **VPN** nécessaire) : embeddings `BAAI/bge-multilingual-gemma2`, reranker `BAAI/bge-reranker-v2-gemma`,
-gros LLM (Gemma 3 27B) et petit LLM (Gemma 3 4B) compatibles OpenAI ; facultatif : SearxNG pour la recherche internet.
+Deux façons d'installer, mêmes prérequis :
+
+- **avec Docker** (recommandé pour déployer chez un service informatique) : tout s'installe en quelques commandes ;
+- **sans Docker** (développement, banc de test, notebook) : environnement Python sur la machine.
+
+### Ce qu'il faut avant de commencer
+
+| élément | rôle | remarque |
+|---|---|---|
+| **GLPI** 11 ou 12 | les tickets | API REST activée (Configuration > Générale > API) |
+| **un client API GLPI** | fournit l'**App-Token** | Configuration > Générale > API > Ajouter un client API |
+| **un compte GLPI pour le bot** | lit les tickets, publie les réponses | profil technicien (lire tous les tickets, ajouter des suivis publics et privés) ; son **User-Token** est dans Préférences > Clés d'accès distant |
+| **4 serveurs de modèles** compatibles OpenAI | recherche et génération | embeddings `BAAI/bge-multilingual-gemma2`, reranker `BAAI/bge-reranker-v2-gemma` (`/rerank`), gros LLM (Gemma 3 27B), petit LLM (Gemma 3 4B) ; à l'université : **VPN** ou réseau interne |
+| **un CSV de tickets résolus** | remplit la mémoire | une colonne demande, une colonne solution du technicien (voir plus bas) |
+| SearxNG (facultatif) | recherche internet | fourni par le `docker-compose.yml` (`--profile web`) |
+
+Pas de GPU : les modèles tournent sur leurs serveurs. Le service lui-même est léger (Python, un processus).
+
+### Configurer `.env`
 
 ```bash
 git clone git@github.com:trk376/projet_TAL.git && cd projet_TAL
+cp .env.example .env && chmod 600 .env
+```
+
+À renseigner dans `.env` (ignoré par Git ; ne jamais le partager) :
+
+| variable | valeur |
+|---|---|
+| `GLPI_URL` | adresse de l'API, ex. `https://glpi.mon-univ.fr/apirest.php` |
+| `GLPI_APP_TOKEN`, `GLPI_USER_TOKEN` | jetons du client API et du compte du bot |
+| `EMBED_URL`, `EMBED_MODEL` | serveur et modèle d'embeddings |
+| `RERANK_URL`, `RERANK_MODEL` | serveur et modèle du reranker |
+| `GENERATION_LLM_BASE_URL`, `GENERATION_LLM_MODEL` | gros LLM |
+| `SMALL_LLM_BASE_URL`, `SMALL_LLM_MODEL` | petit LLM |
+| `WEB_SEARCH_URL` | SearxNG (vide = pas de recherche internet) |
+| `DOCKER_GLPI_URL` | **avec Docker seulement** : GLPI vu depuis le conteneur (voir ci-dessous) |
+
+Les réglages du pipeline (seuils, stratégies, mode rapide…) n'ont pas à être touchés : ils sont dans
+[`meilleur_pipeline.env`](meilleur_pipeline.env), chargé par-dessus `.env`. Toutes les variables sont détaillées
+plus bas (« Détails : variables de configuration »).
+
+### Préparer les tickets résolus (la mémoire)
+
+La qualité des réponses vient surtout de cette mémoire : y mettre les tickets réellement résolus, avec la solution
+écrite par le technicien. CSV en UTF-8, une ligne par ticket :
+
+```csv
+id,probleme,solution
+1042,"Outlook ne synchronise plus mes mails depuis ce matin","Supprimer puis recréer le profil Outlook…"
+```
+
+- `probleme` : titre + description de la demande ; `solution` : ce que le technicien a fait (les lignes sans
+  solution sont ignorées). D'autres noms de colonnes se choisissent avec `--column`, `--solution-column`, `--id-column`.
+- Éviter les « solutions » qui n'en sont pas (« je passe vous voir », « merci de m'indiquer vos disponibilités ») :
+  elles seraient renvoyées telles quelles à une demande identique.
+- `--anonymiser` masque les noms et données personnelles (regex + petit LLM) du ticket et de la solution avant
+  stockage ; recommandé si le CSV n'est pas déjà anonymisé.
+- Sans `--solution-column`, l'ancien mode fait écrire la solution par le LLM (déconseillé en production).
+
+### Option A : avec Docker (recommandé pour déployer)
+
+Il faut Docker (avec `docker compose`) sur une machine qui joint GLPI et les serveurs de modèles.
+
+1. **Adresse de GLPI vue depuis le conteneur** : ajouter dans `.env`
+   - GLPI sur un serveur : `DOCKER_GLPI_URL=https://glpi.mon-univ.fr/apirest.php`
+   - GLPI sur la même machine (port 8081) : `DOCKER_GLPI_URL=http://host.docker.internal:8081/apirest.php`
+2. **Construire et vérifier** :
+   ```bash
+   docker compose build
+   docker compose run --rm assistant python pipeline_glpi.py verifier-glpi   # GLPI joignable, jetons valides ?
+   docker compose up -d qdrant
+   docker compose run --rm assistant python -m banc_test smoke              # Qdrant et modèles répondent ?
+   ```
+3. **Remplir la mémoire** (CSV déposé dans le dossier `donnees/` du projet) :
+   ```bash
+   docker compose run --rm assistant python ingestqdrant.py \
+     --dataset /donnees/tickets_resolus.csv --solution-column solution --anonymiser
+   ```
+4. **Démarrer** (le service et Qdrant redémarrent seuls après une panne ou un redémarrage) :
+   ```bash
+   docker compose up -d
+   docker compose logs -f assistant          # journaux ; Ctrl+C quitte l'affichage seulement
+   ```
+5. **Installer le plugin GLPI** (étape suivante).
+
+| service | rôle | lancé par |
+|---|---|---|
+| `assistant` | le service (`pipeline_glpi.py run --live`) avec les réglages de `meilleur_pipeline.env` | `docker compose up -d` |
+| `qdrant` | la mémoire ; données dans le volume `qdrant-data` | `docker compose up -d` |
+| `searxng` | recherche internet ; mettre `WEB_SEARCH_URL=http://searxng:8080` dans `.env` | `docker compose --profile web up -d` |
+| `glpi`, `glpi-db` | un GLPI de démonstration (port 8081), à installer ensuite dans le navigateur | `docker compose --profile glpi up -d` |
+
+La file de validation et les journaux sont dans le volume `assistant-data`. Commandes utiles :
+`docker compose exec assistant python pipeline_glpi.py en-attente`, `… historique <ticket>`,
+`docker compose restart assistant` après une modification de `.env`, `docker compose down` pour tout arrêter
+(les données restent dans les volumes).
+
+### Option B : sans Docker (développement, banc de test)
+
+Python 3.10+ et Docker pour Qdrant (ou une instance Qdrant existante, via `QDRANT_URL`).
+
+```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt -r requirements-test.txt
 pip install jupyterlab                      # seulement pour ouvrir le notebook d'analyse
-cp .env.example .env && chmod 600 .env      # puis renseigner URLs des modèles et jetons GLPI
-```
-
-`.env` (ignoré par Git) contient les URL des serveurs et les secrets ; `meilleur_pipeline.env` ne contient que des
-réglages et se charge par-dessus. Le détail de chaque variable est plus bas (« Installation et configuration »).
-
-### Services locaux
-
-```bash
-# Qdrant (mémoire des tickets résolus)
 docker run -d --name qdrant -p 6333:6333 -v "$(pwd)/qdrant_storage:/qdrant/storage" qdrant/qdrant
-# GLPI (exemple : port 8081) ; activer l'API REST, créer un client API (App-Token) et un compte pour le bot
-docker start glpi-db glpi qdrant            # les fois suivantes
+python pipeline_glpi.py verifier-glpi && python -m banc_test smoke
+python ingestqdrant.py --dataset tickets_resolus.csv --solution-column solution --anonymiser
 ```
 
-Remplir la mémoire avec des tickets résolus : `python ingestqdrant.py --dataset <tickets.csv>` (voir « Exemples »).
+Les fois suivantes : `docker start qdrant` (et `docker start glpi-db glpi` pour un GLPI local en conteneur). Lancer
+ensuite le service comme dans « Lancer le service ».
 
-### Plugin GLPI (barre de progression)
+### Plugin GLPI `assistantia` (barre de progression et boutons de validation)
 
-Le service publie un message d'attente pendant le traitement ; le plugin l'affiche sous forme de barre qui avance en
-direct et recharge la page à l'arrivée de la réponse (GLPI 11 ou 12). Installation dans un conteneur `glpi` :
+Le plugin (GLPI 11 ou 12) ajoute dans la page des tickets :
 
-```bash
-docker cp glpi_plugin/assistantia glpi:/var/www/html/glpi/plugins/
-docker exec glpi chown -R www-data:www-data /var/www/html/glpi/plugins/assistantia
-docker exec -u www-data glpi php /var/www/html/glpi/bin/console plugin:install -u glpi assistantia
-docker exec -u www-data glpi php /var/www/html/glpi/bin/console plugin:enable assistantia
-```
+- une **barre de progression** en direct pendant que l'assistant prépare sa réponse, puis l'affichage de la réponse
+  sans recharger la page à la main ;
+- pour les techniciens, les **boutons de validation** et le badge « réponses à valider » (voir « Valider les
+  réponses depuis GLPI »).
 
-Le message d'attente et sa suppression n'envoient aucune notification mail (`_disablenotif`) ; seule la vraie réponse
-notifie le demandeur. `GLPI_INDICATEUR_ATTENTE=0` désactive le tout.
+Installation, une fois (puis après chaque mise à jour du plugin) :
+
+- **GLPI en conteneur Docker** :
+  `CONTENEUR=<nom du conteneur GLPI> bash deploiement/installer_plugin.sh` (pour le GLPI de démonstration :
+  `bash deploiement/installer_plugin.sh`, après avoir terminé son installation dans le navigateur) ;
+- **GLPI installé sur un serveur** : copier `glpi_plugin/assistantia` dans le dossier `plugins/` de GLPI (droits de
+  l'utilisateur du serveur web), puis l'installer et l'activer dans Configuration > Plugins, ou en ligne de commande :
+  `php bin/console plugin:install -u <admin> assistantia && php bin/console plugin:enable assistantia`.
+
+Le plugin ne touche pas à la base de GLPI (aucune table) : il lit les suivis et n'écrit que les décisions de
+validation, en note privée. Le message d'attente et sa suppression n'envoient aucun mail (`_disablenotif`) ; seule
+la vraie réponse notifie le demandeur. `GLPI_INDICATEUR_ATTENTE=0` désactive le message d'attente.
 
 ## Lancer le service
+
+Avec Docker : `docker compose up -d` (voir Option A). Sans Docker :
 
 ```bash
 python pipeline_glpi.py verifier-glpi        # jetons et API GLPI, sans toucher aux tickets
@@ -106,6 +204,25 @@ python pipeline_glpi.py run --live           # Ctrl+C pour arrêter ; journaux d
   `python pipeline_glpi.py chat` (interactif) ou `python pipeline_glpi.py once --texte "Le VPN ne se connecte plus"`.
 - Suivi : `historique <ticket_id>` (route et durée de chaque étape), `en-attente` (réponses générées à valider),
   `valider <id> --oui --live` (ajoute la réponse validée à la mémoire Qdrant).
+
+### Valider les réponses depuis GLPI
+
+Chaque réponse **nouvelle** publiée par l'assistant (branche 2 adaptée, branche 3 générée) attend la décision d'un
+technicien avant d'entrer dans la mémoire :
+
+1. **Signalement** : le service ajoute au ticket une note **privée** « [Assistant IA] Réponse à valider », invisible
+   pour le demandeur et **sans mail** (`GLPI_VALIDATION_NOTIFIER=1` pour notifier quand même). Côté technicien, un
+   badge « 🧠 N réponses à valider » apparaît en bas à gauche de toutes les pages GLPI, avec la liste des tickets.
+2. **Décision** : sur la page du ticket, un encadré propose **« Ajouter à la mémoire »** ou **« Ne pas ajouter »**.
+   Le clic enregistre une note privée signée par le technicien (sans mail). Réservé à l'interface standard avec le
+   droit de voir les suivis privés.
+3. **Application** : le service (`run --live`) relit les décisions toutes les `GLPI_VALIDATION_INTERVALLE` secondes
+   (30 par défaut), applique l'équivalent de `valider <id> --oui|--non --live` (anonymisation puis écriture dans
+   Qdrant), puis publie une note privée « réponse ajoutée / non ajoutée » ; l'encadré passe alors au vert.
+
+Une décision n'est retenue que si elle est privée, postérieure à la note « à valider », au texte exact du plugin et
+pas écrite par le demandeur. En cas d'échec (Qdrant ou LLM indisponible), elle est retentée au passage suivant. La
+CLI (`valider`) reste utilisable et met aussi l'encadré à jour. `GLPI_VALIDATION_BOUTONS=0` désactive le tout.
 
 ## Relancer les tests
 
@@ -211,7 +328,7 @@ Les étiquettes « même problème » des tickets réels sont adjudiquées par L
 - Les résultats contiennent des extraits de tickets : ne publiez ni `resultats/` ni `data_test/` (seuls les résultats
   agrégés recopiés dans `resultats_finaux/` sont versionnés).
 
-## Prérequis
+## Détails : services externes
 
 - Python 3.10 ou plus récent.
 - Pour `bench_boucle.py` et `ingestqdrant.py`, un serveur LLM compatible avec
@@ -282,7 +399,7 @@ Qdrant est supposé local sur le port `6333`; modifiez `QDRANT_URL` si nécessai
 mot de passe personnel ou réutilisé. `--cleanup` supprime les utilisateurs
 associés aux noms du CSV fourni.
 
-## Installation et configuration
+## Détails : variables de configuration
 
 Depuis un clone du dépôt, dans le dossier du projet :
 
@@ -322,6 +439,7 @@ Variables principales :
 | `GLPI_AUTH_MODE`, `GLPI_USERNAME`, `GLPI_PASSWORD` | `pipeline_glpi.py` | Méthode d'authentification : User Token ou Basic login/mot de passe. |
 | `GLPI_POLL_INTERVAL`, `GLPI_PAGE_SIZE` | `pipeline_glpi.py` | Fréquence du polling et taille de page GLPI. |
 | `GLPI_INDICATEUR_ATTENTE`, `GLPI_TEXTE_ATTENTE` | `pipeline_glpi.py` | Message d'attente pendant le traitement (sans mail) ; le texte doit contenir « analyse votre demande » pour le plugin GLPI. |
+| `GLPI_VALIDATION_BOUTONS`, `GLPI_VALIDATION_INTERVALLE`, `GLPI_VALIDATION_NOTIFIER` | `pipeline_glpi.py` | Validation par bouton dans GLPI (1 = active), délai de relecture des décisions (30 s), mail aux techniciens pour chaque réponse à valider (0 = non). |
 | `EMBED_CONSIGNE` | `chatbot.py` | `1` : consigne de recherche devant la demande avant l'embedding (la mémoire reste indexée sans consigne) ; changer en même temps les seuils (suite 03). |
 | `RERANK_URL`, `RERANK_MODEL` | `pipeline_glpi.py` | API `/rerank` et modèle BAAI du reranker. |
 | `EMBED_MODEL` | `pipeline_glpi.py` | Modèle d'embedding BAAI. |
@@ -391,8 +509,9 @@ nouveau ticket / réponse de l'utilisateur dans les suivis
 5. **Sorties.** En dry-run (par défaut) rien n'est écrit : les messages prévus sont affichés.
    En `--live`, chaque message est publié avec `GLPI_AUTO_PREFIX` ; les réponses des branches 2
    et 3 entrent dans `reponses_en_attente` (branche 1 : solution déjà validée).
-6. **Validation et mémoire.** `en-attente` liste les réponses envoyées (branche, confirmation de
-   l'utilisateur) ; seul `valider <id> --oui --live` écrit dans Qdrant.
+6. **Validation et mémoire.** Un technicien décide dans GLPI (boutons du plugin, voir « Valider les réponses
+   depuis GLPI ») ou en ligne de commande : `en-attente` liste les réponses envoyées (branche, confirmation de
+   l'utilisateur) et `valider <id> --oui --live` écrit dans Qdrant. Le bouton passe par ce même `valider`.
 
 Garantie « au plus une fois » : un ticket et chaque tour de conversation sont réservés dans
 SQLite avant tout travail ; un échec n'est jamais rejoué automatiquement. Seuls des textes
@@ -409,7 +528,7 @@ python3 pipeline_glpi.py chat     # interactif
 Les paramètres sont à reprendre de `resultats/<run>/parametres_recommandes.env` après un run
 du banc sur le VPN.
 
-## Installer et tester le pipeline sur une autre machine
+## Détails : premier essai pas à pas sur un GLPI de test
 
 1. Installer Python 3.10+ et cloner le dépôt. Créer l'environnement virtuel et
    installer `requirements.txt` selon les commandes précédentes.
@@ -462,7 +581,9 @@ python bench_boucle.py --demo
 # Benchmark sur un CSV qui contient une colonne "probleme"
 python bench_boucle.py --dataset tickets.csv --column probleme --limit 20
 
-# Insérer les tickets résolus dans Qdrant
+# Insérer les tickets résolus dans Qdrant, avec la solution du technicien (sans LLM)
+python ingestqdrant.py --dataset tickets_resolus.csv --solution-column solution --anonymiser
+# Ancien mode : solution écrite par la boucle LLM, stockée seulement si elle converge
 python ingestqdrant.py --dataset tickets_a_traiter.csv --limit 3
 
 # Comparer les tickets de test à ceux de la collection Qdrant
@@ -532,8 +653,9 @@ dataset.
 
 - `bench_boucle.py` accepte `.csv`, `.json`, `.jsonl` et `.txt`. Pour un CSV,
   indiquez la colonne de texte avec `--column`.
-- `ingestqdrant.py` attend par défaut les colonnes `probleme` et `id`;
-  `--column` et `--id-column` permettent d'en changer les noms.
+- `ingestqdrant.py` attend par défaut les colonnes `probleme` et `id`, plus la
+  colonne de solution donnée par `--solution-column` ; `--column` et
+  `--id-column` permettent d'en changer les noms.
 - `simtest.py` attend `id`, `attendu` (`oui` ou `non`) et `ticket`. La colonne
   `id_source` sert à vérifier les correspondances positives; `type` est
   facultative.

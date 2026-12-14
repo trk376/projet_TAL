@@ -15,7 +15,11 @@ Prérequis :
     cp .env.example .env puis renseigner les URLs nécessaires
     Qdrant lancé (docker, port 6333) + VPN actif pour le LLM et l'API d'embeddings.
 
-Usage :
+Mode recommandé en déploiement : les VRAIES solutions des techniciens (sans LLM) :
+    python ingestqdrant.py --dataset tickets_resolus.csv --column probleme --solution-column solution
+    python ingestqdrant.py ... --anonymiser    # masque aussi les noms (regex + petit LLM) avant stockage
+
+Usage (solutions générées par la boucle LLM, ancien mode) :
     python ingest_qdrant.py --dataset tickets_a_traiter.csv
     python ingest_qdrant.py --dataset tickets_a_traiter.csv --limit 3 --reset
     python ingest_qdrant.py --dataset tickets_a_traiter.csv --force   # retraite même les tickets déjà stockés
@@ -99,13 +103,18 @@ def preparer_collection(client: QdrantClient, name: str, dim: int, reset: bool):
 # --------------------------------------------------------------------------- #
 # Dataset
 # --------------------------------------------------------------------------- #
-def charger(path: str, col_texte: str, col_id: str):
+def charger(path: str, col_texte: str, col_id: str, col_solution: str | None = None):
+    """(id, ticket, solution ou None) ; les lignes sans solution sont ignorées si col_solution."""
     with open(path, newline="", encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f))
-    if not rows or col_texte not in rows[0]:
-        sys.exit(f"Colonne '{col_texte}' introuvable. Colonnes du fichier : "
-                 f"{list(rows[0].keys()) if rows else '(fichier vide)'}")
-    return [(r.get(col_id) or str(i), r[col_texte].strip()) for i, r in enumerate(rows, 1)]
+    for col in (col_texte, col_solution):
+        if col and (not rows or col not in rows[0]):
+            sys.exit(f"Colonne '{col}' introuvable. Colonnes du fichier : "
+                     f"{list(rows[0].keys()) if rows else '(fichier vide)'}")
+    tickets = [(r.get(col_id) or str(i), (r[col_texte] or "").strip(),
+                (r[col_solution] or "").strip() if col_solution else None)
+               for i, r in enumerate(rows, 1)]
+    return [t for t in tickets if t[1] and (col_solution is None or t[2])]
 
 
 # --------------------------------------------------------------------------- #
@@ -117,6 +126,10 @@ def main():
     ap.add_argument("--column", default="probleme", help="colonne contenant le ticket")
     ap.add_argument("--id-column", default="id")
     ap.add_argument("--limit", type=int)
+    ap.add_argument("--solution-column", help="colonne de la solution du technicien : stockée telle quelle, "
+                    "sans LLM (mode recommandé)")
+    ap.add_argument("--anonymiser", action="store_true",
+                    help="masque les données personnelles (regex + petit LLM) du ticket et de la solution avant stockage")
     ap.add_argument("--max-iter", type=int, default=bench_boucle.MAX_ITER)
     ap.add_argument("--collection", default=COLLECTION)
     ap.add_argument("--qdrant-url", default=QDRANT_URL)
@@ -131,7 +144,7 @@ def main():
     for name, value in (
         ("QDRANT_URL", args.qdrant_url),
         ("EMBED_URL", args.embed_url),
-        ("LLM_BASE_URL", args.llm_url),
+        ("LLM_BASE_URL", args.llm_url if not args.solution_column else "inutile"),
     ):
         if not value:
             ap.error(f"{name} doit être défini dans .env ou fourni en argument.")
@@ -140,7 +153,13 @@ def main():
     bench_boucle.BASE_URL = args.llm_url
     bench_boucle.MODEL = args.llm_model
 
-    tickets = charger(args.dataset, args.column, args.id_column)
+    tickets = charger(args.dataset, args.column, args.id_column, args.solution_column)
+    anonymiser = None
+    if args.anonymiser:
+        import pipeline_glpi
+        if not pipeline_glpi.SMALL_LLM_URL:
+            sys.exit("--anonymiser demande le petit LLM (SMALL_LLM_URL ou SMALL_LLM_BASE_URL).")
+        anonymiser = pipeline_glpi.anonymiser_texte
     if args.limit:
         tickets = tickets[:args.limit]
 
@@ -160,7 +179,15 @@ def main():
     print(f"\n{len(tickets)} tickets à traiter (LLM : {args.llm_model} @ {args.llm_url})\n")
     stockes, non_resolus, ignores, erreurs, durees = 0, 0, 0, 0, []
 
-    for n, (tid, pb) in enumerate(tickets, 1):
+    for n, (tid, pb, solution_tech) in enumerate(tickets, 1):
+        if anonymiser:
+            try:
+                pb = anonymiser(pb)
+                solution_tech = anonymiser(solution_tech) if solution_tech else solution_tech
+            except Exception as e:
+                print(f"[{n:>3}/{len(tickets)}] ticket {tid} : ERREUR anonymisation : {e} -> non stocké")
+                erreurs += 1
+                continue
         pid = point_id(pb)
         prefixe = f"[{n:>3}/{len(tickets)}] ticket {tid}"
 
@@ -171,7 +198,10 @@ def main():
 
         t0 = time.perf_counter()
         try:
-            reponse, converge, nb_verifs, stats = trouver_soluce(pb, args.max_iter)
+            if solution_tech is not None:   # solution du technicien : rien à générer
+                reponse, converge, nb_verifs, stats = solution_tech, True, 0, []
+            else:
+                reponse, converge, nb_verifs, stats = trouver_soluce(pb, args.max_iter)
         except Exception as e:
             print(f"{prefixe} : ERREUR boucle LLM : {e}")
             erreurs += 1
@@ -208,14 +238,15 @@ def main():
             erreurs += 1
             continue
 
-        print(f"{prefixe} : résolu en {duree:.1f}s ({nb_verifs} vérifs) -> stocké dans Qdrant")
+        print(f"{prefixe} : " + ("solution du technicien" if solution_tech is not None
+                                 else f"résolu en {duree:.1f}s ({nb_verifs} vérifs)") + " -> stocké dans Qdrant")
         stockes += 1
 
     # 4. Résumé
     total = client.count(collection_name=args.collection, exact=True).count
     print("\n" + "=" * 60)
     print(f"Stockés : {stockes} | non résolus : {non_resolus} | déjà présents : {ignores} | erreurs : {erreurs}")
-    if durees:
+    if durees and not args.solution_column:
         print(f"Temps boucle LLM / ticket : moy {statistics.mean(durees):.1f}s | "
               f"min {min(durees):.1f}s | max {max(durees):.1f}s")
     print(f"Points dans la collection '{args.collection}' : {total}")

@@ -1,0 +1,16 @@
+.git
+.env
+.venv
+**/__pycache__
+*.log
+*.sqlite3
+*.csv
+resultats
+resultats_finaux
+data_test
+analyse
+qdrant_storage
+donnees
+tests_banc_test
+*.pdf
+*.ipynb

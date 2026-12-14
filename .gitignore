@@ -24,3 +24,4 @@ __pycache__/banc_test/
 *.log
 .virtual_documents/
 .ipynb_checkpoints/
+donnees/

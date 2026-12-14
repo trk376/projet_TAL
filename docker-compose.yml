@@ -1,0 +1,74 @@
+# Déploiement de l'assistant GLPI.
+#
+#   cp .env.example .env            # puis renseigner jetons GLPI et URL des modèles
+#   docker compose up -d --build    # assistant + Qdrant
+#
+# Profils facultatifs :
+#   --profile web    SearxNG pour la recherche internet (mettre WEB_SEARCH_URL=http://searxng:8080 dans .env)
+#   --profile glpi   un GLPI de démonstration (MariaDB + GLPI) ; plugin : deploiement/installer_plugin.sh
+#
+# Les modèles (embeddings, reranker, LLM) restent sur les serveurs de l'université : la machine
+# hôte doit les joindre (VPN ou réseau interne) ; les conteneurs passent par son réseau.
+
+services:
+  assistant:
+    build: .
+    image: assistant-glpi:latest
+    restart: unless-stopped
+    depends_on: [qdrant]
+    # .env : secrets et URL ; meilleur_pipeline.env : réglages du pipeline final (priment).
+    env_file: [.env, meilleur_pipeline.env]
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      PIPELINE_DB: /data/pipeline_glpi.sqlite3
+      PIPELINE_LOG_FILE: /data/pipeline_glpi.log
+      # GLPI vu depuis le conteneur : le GLPI de démonstration par défaut ; sinon mettre dans .env
+      # DOCKER_GLPI_URL=https://glpi.mon-univ.fr/apirest.php
+      # (GLPI installé sur la machine hôte : http://host.docker.internal:8081/apirest.php)
+      GLPI_URL: ${DOCKER_GLPI_URL:-http://glpi/apirest.php}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - assistant-data:/data              # file de validation SQLite et journaux
+      - ./donnees:/donnees:ro             # CSV de tickets résolus pour ingestqdrant.py
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    restart: unless-stopped
+    ports: ["127.0.0.1:${QDRANT_PORT:-6333}:6333"]
+    volumes: [qdrant-data:/qdrant/storage]
+
+  searxng:
+    profiles: [web]
+    image: searxng/searxng:latest
+    restart: unless-stopped
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:-a-changer}
+    volumes: [./deploiement/searxng/settings.yml:/etc/searxng/settings.yml:ro]
+
+  glpi-db:
+    profiles: [glpi]
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${GLPI_DB_ROOT_PASSWORD:-a-changer-root}
+      MARIADB_DATABASE: glpidb
+      MARIADB_USER: glpi
+      MARIADB_PASSWORD: ${GLPI_DB_PASSWORD:-a-changer}
+    volumes: [glpi-db:/var/lib/mysql]
+
+  glpi:
+    profiles: [glpi]
+    image: diouxx/glpi:latest
+    restart: unless-stopped
+    depends_on: [glpi-db]
+    environment:
+      TIMEZONE: Europe/Paris
+    ports: ["${GLPI_PORT:-8081}:80"]
+    # Plugin assistantia : après l'installation web de GLPI, lancer deploiement/installer_plugin.sh
+    volumes: [glpi-www:/var/www/html/glpi]
+
+volumes:
+  assistant-data:
+  qdrant-data:
+  glpi-db:
+  glpi-www:

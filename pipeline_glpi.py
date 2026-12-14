@@ -117,6 +117,18 @@ GLPI_CLORE_SI_RESOLU = os.getenv("GLPI_CLORE_SI_RESOLU", "0") == "1"
 # Message « en cours » publié dès la prise en charge, puis supprimé quand la réponse est postée :
 # l'API GLPI n'exécute ni script ni animation, c'est l'équivalent d'un indicateur de chargement.
 GLPI_INDICATEUR_ATTENTE = os.getenv("GLPI_INDICATEUR_ATTENTE", "1") == "1"
+# Validation depuis GLPI (plugin assistantia) : une note privée « Réponse à valider » signale
+# chaque réponse nouvelle aux techniciens, qui décident avec deux boutons ; le service applique.
+GLPI_VALIDATION_BOUTONS = os.getenv("GLPI_VALIDATION_BOUTONS", "1") == "1"
+GLPI_VALIDATION_INTERVALLE = float(os.getenv("GLPI_VALIDATION_INTERVALLE", "30"))
+# Par défaut, pas de mail : les techniciens voient le badge « à valider » dans GLPI.
+GLPI_VALIDATION_NOTIFIER = os.getenv("GLPI_VALIDATION_NOTIFIER", "0") == "1"
+VALIDATION_PREFIXE = "[Assistant IA] "
+# Jetons lus par le plugin (glpi_plugin/assistantia/ajax/validation.php) : ne pas les modifier seuls.
+RE_MARQUEUR_VALIDATION = re.compile(r"\[validation #(\d+)\]")
+RE_DECISION_VALIDATION = re.compile(r"\[decision #(\d+) (ajouter|refuser)\]")
+# Début exact des notes écrites par le plugin ; le service n'écrit jamais ce texte lui-même.
+DECISION_PREFIXE = VALIDATION_PREFIXE + "Décision du technicien"
 GLPI_TEXTE_ATTENTE = os.getenv(
     "GLPI_TEXTE_ATTENTE",
     "⏳ L'assistant analyse votre demande, la réponse arrive dans quelques secondes…",
@@ -171,7 +183,8 @@ def creer_base(path: str = DB_PATH) -> None:
         )
         colonnes = {row[1] for row in db.execute("PRAGMA table_info(reponses_en_attente)")}
         for nom, definition in (("branche", "TEXT NOT NULL DEFAULT ''"),
-                                ("confirme_utilisateur", "INTEGER NOT NULL DEFAULT 0")):
+                                ("confirme_utilisateur", "INTEGER NOT NULL DEFAULT 0"),
+                                ("suivi_validation_id", "INTEGER")):
             if nom not in colonnes:
                 db.execute(f"ALTER TABLE reponses_en_attente ADD COLUMN {nom} {definition}")
         db.execute(
@@ -963,12 +976,114 @@ def upsert_qdrant(
     )
 
 
-def extension_validation_glpi(ticket_id: str, decision: str) -> None:
-    """TODO : futur point d'extension pour valider/refuser depuis l'interface GLPI."""
-    raise NotImplementedError(
-        f"Validation GLPI non implémentée pour ticket={ticket_id}, décision={decision} ; "
-        "utiliser la CLI."
-    )
+def texte_marqueur_validation(id_reponse: int) -> str:
+    return (f"{VALIDATION_PREFIXE}Réponse à valider [validation #{id_reponse}]\n\n"
+            "L'assistant a publié une réponse nouvelle (adaptée ou générée). Après l'avoir relue, "
+            "choisissez avec les boutons en haut du ticket si elle doit entrer dans sa mémoire.")
+
+
+def texte_bilan_validation(id_reponse: int, oui: bool) -> str:
+    etat = "ajoutee" if oui else "refusee"
+    return (f"{VALIDATION_PREFIXE}Mémoire de l'assistant : réponse "
+            f"{'ajoutée' if oui else 'non ajoutée'} [memoire #{id_reponse} {etat}]")
+
+
+def signaler_validation(ticket_id: str, glpi: GLPIClient, db_path: str) -> int | None:
+    """Note privée « Réponse à valider » (sans mail par défaut) : les techniciens la voient
+    dans le ticket et dans le badge du plugin. Remplace la note d'une réponse précédente du même
+    ticket (conversation) si aucune décision n'a encore été prise. Best-effort."""
+    if not GLPI_VALIDATION_BOUTONS:
+        return None
+    with sqlite3.connect(db_path, timeout=30) as db:
+        row = db.execute("""SELECT id, suivi_validation_id FROM reponses_en_attente
+                            WHERE ticket_id=? AND statut='en_attente' AND envoi_confirme=1""",
+                         (ticket_id,)).fetchone()
+    if row is None:
+        return None
+    id_reponse, ancien = int(row[0]), row[1]
+    try:
+        suivi_id = glpi.poster_suivi(ticket_id, texte_marqueur_validation(id_reponse), prive=True,
+                                     notifier=GLPI_VALIDATION_NOTIFIER)
+    except Exception as exc:
+        LOG.warning("ticket=%s note « à valider » non publiée (%s) ; validation par la CLI",
+                    ticket_id, erreur_sure(exc))
+        return None
+    with sqlite3.connect(db_path, timeout=30) as db:
+        db.execute("UPDATE reponses_en_attente SET suivi_validation_id=?, date_modification=? WHERE id=?",
+                   (suivi_id, maintenant(), id_reponse))
+    if ancien and ancien != suivi_id:
+        try:
+            glpi.supprimer_suivi(int(ancien))
+        except Exception as exc:
+            LOG.warning("ticket=%s ancienne note « à valider » non supprimée (%s)", ticket_id, erreur_sure(exc))
+    return suivi_id
+
+
+def publier_bilan_validation(ticket_id: str, id_reponse: int, oui: bool, glpi: GLPIClient) -> None:
+    """Note privée finale (sans mail) : le plugin affiche alors « décision appliquée »."""
+    try:
+        glpi.poster_suivi(ticket_id, texte_bilan_validation(id_reponse, oui), prive=True, notifier=False)
+    except Exception as exc:
+        LOG.warning("ticket=%s bilan de validation non publié (%s)", ticket_id, erreur_sure(exc))
+
+
+def lire_decision_glpi(id_reponse: int, suivis: list[dict[str, Any]], depuis: int,
+                       demandeur: str) -> tuple[bool, str] | None:
+    """Dernière décision valable pour cette réponse : suivi PRIVÉ (un demandeur ne peut pas en
+    écrire), postérieur à la note « à valider », au texte exact du plugin, pas du demandeur.
+    L'auteur n'est pas comparé au compte du service : en test, technicien et service partagent
+    souvent le compte `glpi`. Les brouillons privés du service (texte de LLM) commencent par
+    GLPI_PRIVATE_PREFIX, donc ne peuvent jamais passer pour une décision."""
+    decision = None
+    for suivi in suivis:
+        if int(suivi.get("id") or 0) <= depuis or not int(suivi.get("is_private") or 0):
+            continue
+        auteur = str(suivi.get("users_id") or "")
+        if demandeur and auteur == demandeur:
+            continue
+        contenu = nettoyer_html(suivi.get("content"))
+        m = RE_DECISION_VALIDATION.search(contenu)
+        if contenu.startswith(DECISION_PREFIXE) and m and int(m.group(1)) == id_reponse:
+            decision = (m.group(2) == "ajouter", auteur)
+    return decision
+
+
+def appliquer_decisions_glpi(glpi: GLPIClient, db_path: str) -> int:
+    """Applique les décisions prises avec les boutons du plugin ; retourne leur nombre.
+    Une décision dont l'application échoue (Qdrant, LLM d'anonymisation) est retentée au
+    passage suivant : la réponse reste « en_attente »."""
+    with sqlite3.connect(db_path, timeout=30) as db:
+        lignes = db.execute(
+            """SELECT r.id, r.ticket_id, r.suivi_validation_id, COALESCE(c.demandeur_id, '')
+               FROM reponses_en_attente r LEFT JOIN conversations c ON c.ticket_id = r.ticket_id
+               WHERE r.statut='en_attente' AND r.envoi_confirme=1 AND r.suivi_validation_id IS NOT NULL"""
+        ).fetchall()
+    if not lignes:
+        return 0
+    appliquees = 0
+    for id_reponse, ticket_id, marqueur, demandeur in lignes:
+        ticket_id = str(ticket_id)
+        try:
+            if not demandeur:
+                demandeur = str(glpi.lire_ticket(ticket_id).get("users_id_recipient") or "")
+            decision = lire_decision_glpi(int(id_reponse), glpi.lire_suivis(ticket_id), int(marqueur),
+                                          str(demandeur))
+        except Exception as exc:
+            LOG.warning("ticket=%s lecture de la décision impossible (%s)", ticket_id, erreur_sure(exc))
+            continue
+        if decision is None:
+            continue
+        oui, auteur = decision
+        if valider(int(id_reponse), oui, True, db_path) != 0:
+            journaliser(ticket_id, "validation_glpi", 0.0, "echec", f"utilisateur {auteur}", db_path)
+            continue
+        publier_bilan_validation(ticket_id, int(id_reponse), oui, glpi)
+        journaliser(ticket_id, "validation_glpi", 0.0, "ajoutee" if oui else "refusee",
+                    f"utilisateur {auteur}", db_path)
+        LOG.info("ticket=%s réponse=%s %s depuis GLPI (utilisateur %s)", ticket_id, id_reponse,
+                 "ajoutée à la mémoire" if oui else "refusée", auteur)
+        appliquees += 1
+    return appliquees
 
 
 # --------------------------------------------------------------------------- #
@@ -1115,6 +1230,7 @@ def appliquer_tour(ticket_id: str, numero: int, tour: Any, etat: Any, live: bool
             ticket_id, GLPI_AUTO_PREFIX + tour.texte_public, prive=False), db_path) or 0)
         if tour.a_valider and tour.reponse:
             confirmer_envoi(ticket_id, db_path)
+            ids.append(signaler_validation(ticket_id, glpi, db_path) or 0)
     if tour.note_privee:
         ids.append(mesurer(ticket_id, "envoi_prive", lambda: glpi.poster_suivi(
             ticket_id, GLPI_PRIVATE_PREFIX + tour.note_privee, prive=True), db_path) or 0)
@@ -1261,9 +1377,12 @@ def continuer_conversation(ticket_id: str, glpi: GLPIClient, db_path: str = DB_P
         auteur = str(suivi.get("users_id") or "")
         contenu = nettoyer_html(suivi.get("content"))
         du_bot = (int(suivi.get("id") or 0) in conv["suivis_bot"] or (bot_id and auteur == bot_id)
-                  or contenu.startswith((GLPI_AUTO_PREFIX.strip(), GLPI_PRIVATE_PREFIX.strip())))
+                  or contenu.startswith((GLPI_AUTO_PREFIX.strip(), GLPI_PRIVATE_PREFIX.strip(),
+                                         VALIDATION_PREFIXE.strip())))
         if du_bot:
             continue
+        if int(suivi.get("is_private") or 0) and contenu.startswith(DECISION_PREFIXE):
+            continue  # décision de validation d'un technicien : ce n'est pas une reprise du ticket
         if demandeur and auteur and auteur != demandeur:
             changer_etat_conversation(ticket_id, "reprise_technicien",
                                       "un autre intervenant a répondu dans le ticket", db_path)
@@ -1357,6 +1476,7 @@ def boucle_polling(args: argparse.Namespace) -> int:
              "live" if args.live else "dry-run", workers)
     assistant = construire_assistant()
     executor = ThreadPoolExecutor(max_workers=workers) if workers > 1 else None
+    derniere_validation = 0.0
     while True:
         debut_cycle = time.perf_counter()
         client = None
@@ -1397,6 +1517,13 @@ def boucle_polling(args: argparse.Namespace) -> int:
                         future.result()
                     except Exception as exc:
                         LOG.error("Travail de polling en échec (%s)", erreur_sure(exc))
+            if (args.live and GLPI_VALIDATION_BOUTONS
+                    and time.perf_counter() - derniere_validation >= GLPI_VALIDATION_INTERVALLE):
+                derniere_validation = time.perf_counter()
+                try:
+                    appliquer_decisions_glpi(client, args.db)
+                except Exception as exc:
+                    LOG.error("Application des décisions GLPI en échec (%s)", erreur_sure(exc))
         except Exception as exc:
             LOG.error("Cycle de polling GLPI en échec (%s)", erreur_sure(exc))
         finally:
@@ -1589,6 +1716,26 @@ def valider(id_reponse: int, oui: bool, live: bool, db_path: str) -> int:
     return 0
 
 
+def bilan_validation_cli(id_reponse: int, oui: bool, db_path: str) -> None:
+    """Après une validation en ligne de commande, met à jour l'encadré du plugin dans GLPI."""
+    with sqlite3.connect(db_path) as db:
+        row = db.execute("SELECT ticket_id, suivi_validation_id FROM reponses_en_attente WHERE id=?",
+                         (id_reponse,)).fetchone()
+    if not row or not row[1] or not GLPI_VALIDATION_BOUTONS:
+        return
+    client = None
+    try:
+        client = GLPIClient(db_path=db_path)
+        client.ouvrir()
+        publier_bilan_validation(str(row[0]), id_reponse, oui, client)
+    except Exception as exc:
+        LOG.warning("bilan de validation non publié dans GLPI (%s)", erreur_sure(exc))
+    finally:
+        if client:
+            with contextlib.suppress(Exception):
+                client.fermer()
+
+
 def construire_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="commande", required=True)
@@ -1678,7 +1825,10 @@ def main(argv: list[str] | None = None) -> int:
         afficher_attente(args.db)
         return 0
     if args.commande == "valider":
-        return valider(args.id, args.oui, args.live, args.db)
+        code = valider(args.id, args.oui, args.live, args.db)
+        if code == 0 and args.live:
+            bilan_validation_cli(args.id, args.oui, args.db)
+        return code
     if args.commande == "historique":
         afficher_historique(args.ticket_id, args.db)
         return 0

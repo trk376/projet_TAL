@@ -6,12 +6,16 @@
  * la page à la main.
  *
  * Le pipeline publie un suivi « … analyse votre demande … » (sans notification) au début du
- * traitement et le supprime à la fin. Ce plugin ne fait que le détecter : il n'écrit rien.
+ * traitement et le supprime à la fin. Ce plugin ne fait que le détecter.
+ *
+ * Validation (ajax/validation.php, js/validation.js) : les techniciens décident avec deux
+ * boutons si une réponse nouvelle entre dans la mémoire ; le plugin écrit seulement cette
+ * décision en note privée, c'est pipeline_glpi.py qui l'applique.
  */
 
 use Glpi\Plugin\Hooks;
 
-define('PLUGIN_ASSISTANTIA_VERSION', '1.0.0');
+define('PLUGIN_ASSISTANTIA_VERSION', '1.1.0');
 
 function plugin_version_assistantia(): array
 {
@@ -28,7 +32,7 @@ function plugin_version_assistantia(): array
 function plugin_init_assistantia(): void
 {
     global $PLUGIN_HOOKS;
-    $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['assistantia'] = 'js/attente.js';
+    $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['assistantia'] = ['js/attente.js', 'js/validation.js'];
 }
 
 function plugin_assistantia_check_prerequisites(): bool

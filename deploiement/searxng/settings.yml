@@ -1,0 +1,8 @@
+# SearxNG minimal pour l'assistant : l'API JSON doit être autorisée.
+use_default_settings: true
+server:
+  limiter: false
+  image_proxy: false
+search:
+  formats: [html, json]
+  safe_search: 1
